@@ -36,6 +36,9 @@ Upstream license terms are in [COPYING](kiwi/COPYING).
 
 ## Build 1 for x86_64
 
+See the [test results and checksum](releases/build-1/README.md) for the
+first installable image.
+
 Build 1 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
 as its package snapshot. The build script checks the input SHA-256, extracts
 the EROFS filesystem, applies the KDE branding from this repository, and
