@@ -16,6 +16,19 @@ function forecast(data, now) {
     return { rise, set, code: c.weather_code, expires: c.time + 5400 }
 }
 
+function nextTick(date, weather) {
+    const ms = date.getTime()
+    let delay = 30000
+    if (weather && ms < weather.expires * 1000) {
+        for (const time of [weather.rise, weather.set, weather.expires]) {
+            if (time * 1000 > ms) delay = Math.min(delay, time * 1000 - ms)
+        }
+    } else {
+        delay -= ms % 30000
+    }
+    return Math.max(50, Math.ceil(delay))
+}
+
 function scene(date, weather) {
     const now = date.getTime() / 1000
     const live = weather && now < weather.expires
@@ -34,5 +47,9 @@ function scene(date, weather) {
     // Highlight colors sampled from the five original images.
     const colors = { dawn: "#bc75ad", day: "#037df7", sun: "#39a2fb",
                      sunset: "#e57738", night: "#6b368e" }
-    return { name, accent: colors[name], rain, snow, fog, cloudy: code >= 3 }
+    // Dawn and sunset span both sides of the solar event. Keep their accent
+    // through the transition, but change the desktop palette at the event.
+    const dark = t < rise || t >= set
+    const clouds = code === 1 ? 0.22 : code === 2 ? 0.48 : code >= 3 ? 0.88 : 0
+    return { name, accent: colors[name], dark, rain, snow, fog, clouds, cloudy: code >= 3 }
 }

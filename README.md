@@ -22,9 +22,18 @@ and local sunrise and sunset** to stop both requests. With weather off or
 no fresh forecast, the wallpaper uses local time with dawn centered at
 06:00 and sunset at 18:00.
 
-The primary screen supplies Plasma's accent color. The sysVoid Light
-and Dark schemes are Breeze with a 10% tint. Changing the wallpaper
-or color scheme manually is supported.
+The next build switches the primary desktop to sysVoid Light at sunrise
+and sysVoid Dark at sunset. The panel, KDE apps and applications that
+follow the system appearance switch together. Both schemes use Breeze
+with a 10% tint. The accent follows the displayed image, so the dawn
+and sunset colors stay consistent through each change. The wallpaper
+adds drifting clouds, fog, rain or snow according to the same forecast.
+
+In **Desktop and Wallpaper → sysVoid Live**, turn off **Switch the desktop
+between light and dark at sunrise and sunset** to choose a scheme manually.
+This leaves the live weather effects and wallpaper accent active. The
+switch uses the local 06:00 and 18:00 fallback when weather is off or stale.
+Applications with a fixed theme can override the system preference.
 
 Run `python3 tests/wallpaper.py` with PySide6-Essentials on a development
 machine for offline checks. This substitutes a Qt item for the Plasma host.

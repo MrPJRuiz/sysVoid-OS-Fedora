@@ -32,6 +32,21 @@ check("""forecast({current:{time:0,weather_code:0},
 check("""scene(new Date(10000000), forecast({current:{time:10000,weather_code:0},
         daily:{sunrise:[9999],sunset:[50000]}}, 10000)).name === 'dawn'""")
 check("!scene(new Date(10000000), {code:61, expires:9000}).rain")
+check("scene(new Date(2026,5,1,5,59), null).dark")
+check("!scene(new Date(2026,5,1,6), null).dark")
+check("scene(new Date(2026,5,1,18), null).dark")
+check("nextTick(new Date(2026,5,1,17,59,59,800), null) === 200")
+# Offset the forecast from the machine's local clock. The scheme switches
+# even when the same dawn/sunset image stays on screen.
+check("var sunTimes = {rise:10000,set:50000,code:0,expires:55000}; true")
+for event, name, dark_after in [(10000, "dawn", False), (50000, "sunset", True)]:
+    check(f"nextTick(new Date({event * 1000 - 2500}), sunTimes) === 2500")
+    for delta, dark in [(-1, not dark_after), (0, dark_after), (1, dark_after)]:
+        value = f"scene(new Date({event * 1000 + delta}), sunTimes)"
+        check(f"{value}.dark === {str(dark).lower()} && {value}.name === '{name}'")
+check("scene(new Date(0), {code:0, expires:1}).clouds === 0")
+check("scene(new Date(0), {code:2, expires:1}).clouds > scene(new Date(0), {code:1, expires:1}).clouds")
+check("scene(new Date(0), {code:3, expires:1}).clouds > scene(new Date(0), {code:2, expires:1}).clouds")
 for code, effect in [(45, "fog"), (48, "fog"), (3, "cloudy"), (61, "rain"),
                      (95, "rain"), (71, "snow"), (86, "snow")]:
     check(f"scene(new Date(0), {{code:{code}, expires:1}}).{effect}")
@@ -64,6 +79,8 @@ for hour, code, expected in [(0, -1, "night"), (6, -1, "dawn"), (12, 61, "day"),
             break
     assert root.property("displayed") == expected, expected
     colors.add(root.property("accentColor").name())
+    accent, _ = QQmlExpression(engine.rootContext(), root, "current.accent").evaluate()
+    assert root.property("accentColor").name() == accent
     assert root.property("pending") is None
 assert len(colors) == 5
 print("Passed scene, weather, offline, image loading and accent checks.")

@@ -46,6 +46,12 @@ cmp "$repo/branding/setup-characters.png" root/usr/share/sysvoid/setup-character
 grep -Fxq '    available: false' root/usr/share/plasma/packages/org.kde.plasmasetup.prepare/contents/ui/main.qml
 grep -Fq 'file:///usr/share/sysvoid/setup-characters.png' root/usr/share/plasma/packages/org.kde.plasmasetup.finished/contents/ui/main.qml
 grep -q '^NAME="sysVoid OS"$' root/etc/os-release
+# The wallpaper uses Plasma's existing tools, without an extra service.
+test -x root/usr/bin/plasma-apply-colorscheme
+test -x root/usr/bin/plasma-apply-desktoptheme
+test -f root/usr/lib64/qt6/plugins/plasma5support/dataengine/plasma_engine_executable.so
+test -s root/usr/share/plasma/wallpapers/org.sysvoid.live/contents/ui/ThemeSync.qml
+test -s root/usr/share/plasma/wallpapers/org.sysvoid.live/contents/ui/Clouds.qml
 bash "$repo/scripts/bundle-nvidia.sh" "$work/root" "$work"
 # The live initramfs runs before the root image is mounted. Append a newc
 # archive containing the same three Plymouth files as the installed system.

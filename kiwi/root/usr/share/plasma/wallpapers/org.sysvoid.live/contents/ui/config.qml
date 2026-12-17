@@ -9,6 +9,7 @@ Kirigami.FormLayout {
     property alias formLayout: form
     property alias cfg_Location: location.text
     property alias cfg_WeatherEnabled: weather.checked
+    property alias cfg_AutoTheme: autoTheme.checked
 
     Rectangle {
         implicitWidth: 190
@@ -20,6 +21,10 @@ Kirigami.FormLayout {
             fillMode: Image.PreserveAspectFit
             source: "file:///usr/share/sysvoid/wordmark.svg"
         }
+    }
+    QQC.CheckBox {
+        id: autoTheme
+        text: "Switch the desktop between light and dark at sunrise and sunset"
     }
     QQC.CheckBox {
         id: weather

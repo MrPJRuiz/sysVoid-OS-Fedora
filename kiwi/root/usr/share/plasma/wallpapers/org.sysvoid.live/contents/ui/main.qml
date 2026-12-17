@@ -13,6 +13,22 @@ WallpaperItem {
     property string displayed: ""
     readonly property bool moving: visible && width > 0 && height > 0
 
+    // Only the primary desktop drives the session. Exclude wallpaper previews,
+    // the lock screen and containments on inactive displays.
+    Loader {
+        active: root.parent?.plasmoid?.screen === 0 && root.configuration?.AutoTheme !== false
+        source: "ThemeSync.qml"
+        property bool night: root.current.dark
+        property bool ready: root.displayed !== "" && (!root.locationQuery || !!root.weather || grace.elapsed)
+        Timer {
+            id: grace
+            property bool elapsed: false
+            interval: 25000
+            running: true
+            onTriggered: elapsed = true
+        }
+    }
+
     function cancelRequest() {
         deadline.stop()
         const old = pending
@@ -100,7 +116,9 @@ WallpaperItem {
         onTriggered: root.refresh()
     }
     Timer {
-        interval: 30000
+        // Wake at the next solar boundary, or check the wall clock after
+        // at most 30 seconds to catch resume and time zone changes.
+        interval: Scene.nextTick(root.clock, root.weather)
         running: true
         repeat: true
         onTriggered: root.clock = new Date()
@@ -147,6 +165,16 @@ WallpaperItem {
         z: 2
         color: root.current.fog ? "#cedae3" : "#172438"
         opacity: root.current.fog ? 0.36 : root.current.cloudy ? 0.24 : 0
+        Behavior on opacity { NumberAnimation { duration: 1800 } }
+    }
+    Loader {
+        anchors.fill: parent
+        z: 2
+        active: opacity > 0
+        opacity: root.current.clouds
+        source: "Clouds.qml"
+        property bool night: root.current.dark
+        property bool moving: root.moving
         Behavior on opacity { NumberAnimation { duration: 1800 } }
     }
     Repeater {
