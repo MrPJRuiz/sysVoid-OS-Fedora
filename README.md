@@ -1,7 +1,8 @@
 # sysVoid-OS-Fedora
 sysVoid OS starts from Fedora KDE Plasma Desktop 45. The KDE live image
-keeps Fedora's desktop layout and default graphics stack. Build 5 also
-carries an optional offline NVIDIA driver bundle for installed systems.
+keeps Fedora's desktop layout and default graphics stack. Build 6 includes
+the sysVoid character pair on the final setup screen and an optional
+offline NVIDIA driver bundle for installed systems.
 
 ## Desktop
 
@@ -38,7 +39,11 @@ profiles. See [the KDE team profiles](kiwi/teams/kde.xml) for live media
 and [the desktop definition](kiwi/components/desktops/kde.xml) for packages.
 Upstream license terms are in [COPYING](kiwi/COPYING).
 
-## Build 5 for x86_64
+## Build 6 for x86_64
+
+See the [Build 6 notes and checksums](releases/build-6/README.md).
+The sysVoid Plymouth splash starts after the firmware hands off to the OS.
+The first logo shown by UEFI depends on the computer or VM firmware.
 
 ### Optional NVIDIA open kernel modules
 
@@ -69,11 +74,13 @@ then **Yes**, enter that password and reboot. Verify the active driver with
 and **Open Kernel Module**. The installer enables the Nouveau fallback
 service and never restarts the computer itself.
 
-See [Build 5 verification](releases/build-5/README.md) for test coverage.
+See [Build 5 verification](releases/build-5/README.md) for earlier module build tests.
 
 ### Branding across updates
 
-Build 4 installs the local `sysvoid-branding` RPM in the live filesystem.
+Since Build 4, the live filesystem includes a local `sysvoid-branding` RPM.
+In Build 6 the package includes [the setup artwork](branding/setup-characters.png)
+and restores its reference when Plasma Setup is updated.
 Its [transaction trigger](branding/sysvoid-branding.spec) refreshes the
 sysVoid defaults after relevant Fedora RPM installations and updates.
 The [kernel hook](branding/15-sysvoid.install) runs before Fedora's
@@ -96,7 +103,7 @@ unchanged. See [Build 3 weather tests](releases/build-3/README.md),
 [Build 2 verification](releases/build-2/README.md) and
 the [Build 1 results](releases/build-1/README.md).
 
-Build 5 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
+Build 6 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
 as its package snapshot. The build script checks the input SHA-256, extracts
 the EROFS filesystem, applies the KDE branding from this repository,
 adds a Plymouth overlay to the live initramfs, and replays the original
@@ -110,7 +117,7 @@ erofs-utils 1.9.4 with SELinux and Zstandard support, GNU cpio, xorriso, setcap 
 isomd5sum. The output directory contains the ISO and its SHA-256 file.
 
 ```bash
-sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build5
+sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build6
 ```
 
 The build resolves the NVIDIA packages against the Fedora live root.
