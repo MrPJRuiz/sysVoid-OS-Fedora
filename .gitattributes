@@ -4,3 +4,5 @@ scripts/nvidia/* text eol=lf
 branding/* text eol=lf
 branding/*.png binary
 tests/*.sh text eol=lf
+scripts/winehq.repo text eol=lf
+scripts/wine.sha256 text eol=lf

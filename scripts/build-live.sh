@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Recreate the Build 7 live media from the pinned Fedora KDE x86_64 ISO.
+# Recreate the Build 8 live media from the pinned Fedora KDE x86_64 ISO.
 set -euo pipefail
 umask 022
 [[ $EUID == 0 ]] || { echo "Run this script as root on a Linux filesystem." >&2; exit 1; }
@@ -10,7 +10,7 @@ sha=79703d9f3b21a4f7873f2874ec129d6511cb00a08532d8f9b36daacaa96e97a5
 printf '%s  %s\n' "$sha" "$base" | sha256sum -c -
 mkdir -m 700 "$work"
 cd "$work"
-iso=sysVoid-OS-45-KDE-Live-x86_64-Build-7.iso
+iso=sysVoid-OS-45-KDE-Live-x86_64-Build-8.iso
 rpmbuild --define "_topdir $work/rpmbuild" --define "_sourcedir $repo/branding" \
     -bb "$repo/branding/sysvoid-branding.spec"
 xorriso -osirrox on -indev "$base" \
@@ -30,6 +30,7 @@ tar -C "$repo/kiwi/root" --owner=0 --group=0 --mode='u=rwX,go=rX' -cf - usr |
     tar -C root --no-overwrite-dir -xf -
 find "$repo/kiwi/root/usr" -type f -printf '%P\0' |
     while IFS= read -r -d '' file; do chmod 0644 "root/usr/$file"; done
+bash "$repo/scripts/stage-wine.sh" "$work/root"
 sed -n '/^if .*KDE-Desktop-Live/,/^fi$/p' "$repo/kiwi/config.sh" > branding.sh
 test -s branding.sh
 chroot root /usr/bin/env kiwi_profiles=KDE-Desktop-Live bash -eu < branding.sh

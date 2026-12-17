@@ -64,7 +64,25 @@ profiles. See [the KDE team profiles](kiwi/teams/kde.xml) for live media
 and [the desktop definition](kiwi/components/desktops/kde.xml) for packages.
 Upstream license terms are in [COPYING](kiwi/COPYING).
 
-## Build 7 for x86_64
+## Build 8 for x86_64
+
+Build 8 preinstalls **Wine 12.0-rc2** in the live image and on systems
+installed from it. Run `wine --version` or launch a trusted Windows
+program with `wine program.exe` as your normal user. Wine creates its
+per-user environment on first use. Applications may need extra components.
+
+The build uses the [WineHQ Fedora 45 development packages](https://dl.winehq.org/wine-builds/fedora/45/x86_64/)
+and Fedora's unixODBC dependencies. Both build paths verify the pinned
+[checksums](scripts/wine.sha256) and RPM signatures. The official WineHQ Fedora 45
+repository is enabled for subsequent updates. Updating the system can move
+Wine past 12.0-rc2. The first launch may offer Wine Mono for .NET apps.
+The image uses Fedora's existing SELinux file type for 32-bit Wine modules
+at their WineHQ location under /opt.
+For an offline Wine build step, set `WINE_RPM_DIR` to an absolute directory
+with all five files listed in the manifest. Run `bash tests/wine.sh` in
+a normal desktop session to check both Windows architectures.
+
+### Previous releases
 
 See the [Build 7 test notes](releases/build-7/README.md) or the
 [Build 6 release and checksums](releases/build-6/README.md).
@@ -140,7 +158,7 @@ unchanged. See [Build 3 weather tests](releases/build-3/README.md),
 [Build 2 verification](releases/build-2/README.md) and
 the [Build 1 results](releases/build-1/README.md).
 
-Build 7 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
+Build 8 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
 as its package snapshot. The build script checks the input SHA-256, extracts
 the EROFS filesystem, applies the KDE branding from this repository,
 adds a Plymouth overlay to the live initramfs, and replays the original
@@ -148,13 +166,13 @@ hybrid boot layout. Fedora's signed kernel, shim and GRUB are preserved.
 
 On a Linux build host use a new directory on an xattr-capable filesystem
 with at least 35 GiB available. The build uses Fedora 45 rpmbuild,
-DNF5, rpmkeys, rpm2cpio, createrepo_c, Python 3, xz,
+DNF5 with the download command, curl, rpmkeys, rpm2cpio, createrepo_c, Python 3, xz,
 Bash, GNU tar and coreutils,
 erofs-utils 1.9.4 with SELinux and Zstandard support, GNU cpio, xorriso, setcap and
 isomd5sum. The output directory contains the ISO and its SHA-256 file.
 
 ```bash
-sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build7
+sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build8
 ```
 
 The build resolves the NVIDIA packages against the Fedora live root.

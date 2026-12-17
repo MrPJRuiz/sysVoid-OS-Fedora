@@ -26,4 +26,8 @@
 	<packages type="image" patternType="plusRecommended" profiles="KDE-Desktop-Disk,KDE-Desktop-Live">
 		<package name="plasma-welcome-fedora"/>
 	</packages>
+	<packages type="image" profiles="KDE-Desktop-Live">
+		<package name="distribution-gpg-keys" arch="x86_64"/>
+		<package name="policycoreutils-python-utils" arch="x86_64"/>
+	</packages>
 </image>

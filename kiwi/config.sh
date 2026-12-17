@@ -14,6 +14,30 @@ test -f /.profile && . /.profile
 echo "Configure image: [$kiwi_iname]-[$kiwi_profiles]..."
 
 if [[ "$kiwi_profiles" == *"KDE-Desktop-Live"* ]]; then
+    if [[ $(uname -m) == x86_64 ]]; then
+        # WineHQ signatures were verified on the build host.
+        # Recheck pinned hashes here without adding a third-party system trust key.
+        (
+            cd /var/tmp/sysvoid-wine
+            sha256sum -c wine.sha256
+            rpmkeys --dbpath="$PWD/fedkeys" --import /usr/share/distribution-gpg-keys/fedora/RPM-GPG-KEY-fedora-45-primary
+            rpmkeys --dbpath="$PWD/fedkeys" --checksig unixODBC*.rpm odbcinst*.rpm
+            rm -rf -- "$PWD/fedkeys"
+            packages=(wine-devel-12.0.rc2-1.1.x86_64.rpm winehq-devel-12.0.rc2-1.1.x86_64.rpm
+                      unixODBC-2.3.14-36.fc45.x86_64.rpm odbcinst-generate-2.3.14-36.fc45.noarch.rpm)
+            rpm --define '_pkgverify_level digest' -U "${packages[@]}"
+            # Match Fedora's 32-bit Wine PE file labels at WineHQ's /opt path.
+            semanage fcontext -N -a -f f -t textrel_shlib_t \
+                '/opt/wine-devel/lib64/wine/i386-windows/[^/]+\.(exe|dll|acm|drv|sys)'
+            matchpathcon -n /opt/wine-devel/lib64/wine/i386-windows/ntdll.dll |
+                grep -Fq ':textrel_shlib_t:'
+            test "$(wine --version)" = wine-12.0-rc2
+            install -Dm644 winehq.repo /etc/yum.repos.d/winehq.repo
+            rm -- "${packages[@]}" winehq.key wine.sha256 winehq.repo
+        )
+        rmdir /var/tmp/sysvoid-wine
+    fi
+
     # Shared by KIWI and the pinned live image, independent of GPU packages.
     test -s /usr/lib/systemd/system/sysvoid-pci-reset.service
     test -s /usr/lib/systemd/system-preset/69-sysvoid-reset.preset

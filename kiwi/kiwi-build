@@ -68,6 +68,15 @@ if [ "$image_type" = "iso" ]; then
 fi
 
 
+# Keep downloaded RPMs outside the checkout and other KIWI profiles.
+if [[ $image_profile == KDE-Desktop-Live && $(uname -m) == x86_64 ]]; then
+    wine_description=$(mktemp -d)
+    trap 'rm -rf -- "$wine_description"' EXIT
+    cp -a "$kiwi_description_dir/." "$wine_description/"
+    bash "$kiwibuild_scriptdir/../scripts/stage-wine.sh" "$wine_description/root"
+    kiwi_description_dir=$wine_description
+fi
+
 set +e
 if [ ! ${kiwi_isolated} ]; then
 	kiwi-ng ${debug} --type="${image_type}" --profile="${image_profile}" --kiwi-file="${kiwi_file}" --color-output system build --description "${kiwi_description_dir}" --target-dir "${output_dir}-build" ${kiwibuild_extra_args:+${kiwibuild_extra_args}}
