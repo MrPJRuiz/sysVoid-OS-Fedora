@@ -1,0 +1,116 @@
+#!/usr/bin/python3 -I
+"""Choose graphics for WineHQ launches without changing global Wine settings."""
+import filecmp
+import fcntl
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+WINE = "/usr/bin/wine"
+ROOT = Path("/usr/share/sysvoid/d3d")
+BUILTIN = Path("/opt/wine-devel/lib64/wine")
+DXVK = ("dxgi", "d3d8", "d3d9", "d3d10core", "d3d11")
+PROTON = ("d3d12", "d3d12core")
+MODE = os.getenv("SYSVOID_WINE_RENDERER", "auto")
+PREFIX = Path(os.getenv("WINEPREFIX", str(Path.home() / ".wine")))
+
+
+def hardware():
+    info = subprocess.run(["/usr/bin/vulkaninfo", "--summary"], timeout=8,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                          env=dict(os.environ, LC_ALL="C"), text=True)
+    if info.returncode:
+        return False
+    for gpu in re.split(r"(?m)^GPU\d+:", info.stdout)[1:]:
+        version = re.search(r"apiVersion\s*=\s*(\d+)\.(\d+)", gpu)
+        if (version and tuple(map(int, version.groups())) >= (1, 3)
+                and re.search(r"deviceType\s*=\s*PHYSICAL_DEVICE_TYPE_(DISCRETE|INTEGRATED|VIRTUAL)_GPU", gpu)):
+            return True
+    return False
+
+
+def probe(api):
+    # The probe sits beside the native DLLs. Never retry a user's program.
+    env = dict(os.environ, WINEDLLOVERRIDES=",".join(DXVK + PROTON) + "=n",
+               WINEDEBUG="-all", DXVK_LOG_LEVEL="none", VKD3D_DEBUG="none")
+    try:
+        return subprocess.run([WINE, str(ROOT / "x64/probe.exe"), api],
+                              env=env, timeout=25, cwd=PREFIX,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+
+
+def setup():
+    if MODE == "wined3d" or (MODE != "probe" and not hardware()):
+        return ()
+    if not (PREFIX / "system.reg").exists():
+        subprocess.run([WINE, "wineboot.exe", "-i"], check=True, timeout=120)
+    if not probe("11"):
+        return ()
+    names = DXVK + PROTON if probe("12") else DXVK
+    changes = []
+    for arch, target, source in (("x64", "system32", "x86_64"), ("x32", "syswow64", "i386")):
+        directory = PREFIX / "drive_c/windows" / target
+        if not directory.is_dir():
+            return ()
+        for name in names:
+            if name == "d3d8" and arch == "x64":
+                continue
+            dll = name + ".dll"
+            native = ROOT / arch / dll
+            dest = directory / dll
+            builtin = BUILTIN / (source + "-windows") / dll
+            if not native.is_file():
+                return ()
+            if dest.is_symlink() and dest.readlink() == native:
+                continue
+            # Leave foreign DLLs, displaced files and customized prefixes alone.
+            if not dest.is_file() or not filecmp.cmp(dest, builtin, shallow=False):
+                return ()
+            changes.append((native, dest))
+    for native, dest in changes:
+        with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+            link = Path(tmp) / dest.name
+            link.symlink_to(native)
+            link.replace(dest)
+    return names
+
+
+def main():
+    manual = os.getenv("WINEDLLOVERRIDES", "")
+    if (len(sys.argv) < 2 or sys.argv[1].startswith("-") or os.geteuid() == 0
+            or not PREFIX.is_absolute() or os.getenv("WINEARCH") == "win32"
+            or any(name in manual.lower() for name in DXVK + PROTON)):
+        os.execv(WINE, [WINE, *sys.argv[1:]])
+    active = ()
+    try:
+        PREFIX.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with (PREFIX / ".sysvoid-d3d.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            active = setup()
+    except (OSError, subprocess.SubprocessError) as error:
+        print("sysVoid Wine graphics check failed:", error, file=sys.stderr)
+    overrides = [manual] if manual else []
+    if active:
+        overrides.append(",".join(active) + "=n,b")
+    # A builtin override also works when a previously capable GPU disappears.
+    for group in (DXVK, PROTON):
+        if group[0] not in active and any(
+                (PREFIX / "drive_c/windows/system32" / (name + ".dll")).is_symlink()
+                and (PREFIX / "drive_c/windows/system32" / (name + ".dll")).readlink()
+                == ROOT / "x64" / (name + ".dll") for name in group):
+            overrides.append(",".join(group) + "=b")
+    if overrides:
+        os.environ["WINEDLLOVERRIDES"] = ";".join(overrides)
+    if os.getenv("SYSVOID_WINE_DEBUG"):
+        print("sysVoid:", "DXVK" if active else "WineD3D",
+              "+ VKD3D-Proton" if "d3d12" in active else "+ Wine D3D12", file=sys.stderr)
+    os.execv(WINE, [WINE, *sys.argv[1:]])
+
+
+if __name__ == "__main__":
+    main()

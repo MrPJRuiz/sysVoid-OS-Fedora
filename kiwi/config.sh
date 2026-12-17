@@ -22,6 +22,32 @@ if [[ "$kiwi_profiles" == *"KDE-Desktop-Live"* ]]; then
             sha256sum -c wine.sha256
             rpmkeys --dbpath="$PWD/fedkeys" --import /usr/share/distribution-gpg-keys/fedora/RPM-GPG-KEY-fedora-45-primary
             rpmkeys --dbpath="$PWD/fedkeys" --checksig unixODBC*.rpm odbcinst*.rpm
+            python_packages=(python3-3.15.3-1.fc45.x86_64.rpm python3-libs-3.15.3-1.fc45.x86_64.rpm
+                             python-unversioned-command-3.15.3-1.fc45.noarch.rpm expat-2.11.0-1.fc45.x86_64.rpm)
+            rpmkeys --dbpath="$PWD/fedkeys" --checksig "${python_packages[@]}"
+            rpm --define '_pkgverify_level digest' -U --replacepkgs "${python_packages[@]}"
+            python3 -c 'import sys, pyexpat, ssl; assert sys.version_info[:3] == (3, 15, 3)'
+            rm -- "${python_packages[@]}"
+
+            graphics=/usr/share/sysvoid/d3d
+            mkdir -p "$graphics"/{x32,x64}
+            tar -xzf dxvk-3.2.1.tar.gz --no-same-owner --strip-components=1 -C "$graphics"
+            for arch in x86 x64; do
+                target=x32
+                if [[ $arch == x64 ]]; then target=x64; fi
+                tar --zstd -xf vkd3d-proton-3.2.tar.zst --no-same-owner --strip-components=2 \
+                    -C "$graphics/$target" "vkd3d-proton-3.2/$arch"
+                for dll in d3d8 d3d9 d3d10core d3d11 dxgi d3d12 d3d12core; do
+                    test -s "$graphics/$target/$dll.dll"
+                done
+            done
+            install -m644 i686.exe "$graphics/x32/probe.exe"
+            install -m644 x86_64.exe "$graphics/x64/probe.exe"
+            install -m644 DXVK-LICENSE VKD3D-LICENSE "$graphics/"
+            install -Dm755 wine-launch.py /usr/local/bin/wine
+            semanage fcontext -N -a -f f -t textrel_shlib_t '/usr/share/sysvoid/d3d/x(32|64)/[^/]+\.dll'
+            rm -- i686.exe x86_64.exe DXVK-LICENSE VKD3D-LICENSE wine-launch.py \
+                dxvk-3.2.1.tar.gz vkd3d-proton-3.2.tar.zst
             rm -rf -- "$PWD/fedkeys"
             packages=(wine-devel-12.0.rc2-1.1.x86_64.rpm winehq-devel-12.0.rc2-1.1.x86_64.rpm
                       unixODBC-2.3.14-36.fc45.x86_64.rpm odbcinst-generate-2.3.14-36.fc45.noarch.rpm)

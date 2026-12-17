@@ -66,7 +66,7 @@ Upstream license terms are in [COPYING](kiwi/COPYING).
 
 ## Build 8 for x86_64
 
-Build 8 preinstalls **Wine 12.0-rc2** in the live image and on systems
+Build 8 includes Fedora's **Python 3.15.3** and **Wine 12.0-rc2** in the live image and on systems
 installed from it. Run `wine --version` or launch a trusted Windows
 program with `wine program.exe` as your normal user. Wine creates its
 per-user environment on first use. Applications may need extra components.
@@ -90,7 +90,7 @@ In a live session, a new Wine prefix can fill the temporary filesystem.
 Use a writable location with enough free space for the prefix.
 
 For an offline Wine build step, set `WINE_RPM_DIR` to an absolute directory
-with all eight files listed in the manifest. Run `bash tests/wine.sh` in
+with all sixteen files listed in the manifest. Run `bash tests/wine.sh` in
 a normal desktop session to check both Windows architectures.
 
 For an offline .NET test, compile `tests/WineMonoTest.cs` twice using
@@ -111,6 +111,39 @@ i686-w64-mingw32-gcc tests/WineGeckoTest.c -o gecko32.exe -lole32 -loleaut32 -lu
 x86_64-w64-mingw32-gcc tests/WineGeckoTest.c -o gecko64.exe -lole32 -loleaut32 -luuid
 bash tests/wine-gecko.sh ./gecko32.exe ./gecko64.exe
 ```
+
+### Direct3D and automatic fallback
+
+Run `wine program.exe` as your desktop user. The launcher in
+`/usr/local/bin/wine` checks for a hardware Vulkan 1.3 or newer device.
+A small 64-bit Windows test checks device creation before launching the
+application. The launcher never restarts the application to change drivers.
+
+- [DXVK 3.2.1](https://github.com/doitsujin/dxvk/releases/tag/v3.2.1)
+  handles Direct3D 8–11 when the Direct3D 11 check passes.
+- [VKD3D-Proton 3.2](https://github.com/HansKristian-Work/vkd3d-proton/releases/tag/v3.2)
+  handles Direct3D 12 if the Direct3D 12 check also succeeds.
+- With software Vulkan alone, an unavailable driver or a failed Direct3D
+  11 check, Wine uses WineD3D for Direct3D 8–11. Direct3D 12 returns to
+  Wine's built-in implementation and still requires suitable Vulkan support.
+
+The launcher links the preinstalled DLLs into standard WineHQ WoW64
+prefixes only after checking the corresponding files against Wine's own
+copies. It leaves third-party DLLs alone and respects explicit Direct3D
+overrides. Apps with private Wine runners or absolute paths to
+`/usr/bin/wine` may bypass the launcher. Steam and Proton manage their
+own runtimes. No system-wide driver changes are made.
+
+Use `SYSVOID_WINE_DEBUG=1 wine program.exe` to see the selection or
+`SYSVOID_WINE_RENDERER=wined3d wine program.exe` to request fallback.
+The diagnostic option `SYSVOID_WINE_RENDERER=probe` permits testing
+on software Vulkan and still checks device creation.
+
+Run `python3 -B tests/wine-renderer.py` for the selection tests.
+In a disposable desktop session with both Vulkan and OpenGL available,
+run `bash tests/direct3d.sh`. The script uses a separate Wine prefix,
+checks both architectures and simulates Vulkan loss in the same prefix.
+It retains the test prefix and logs under the printed directory.
 
 ### Previous releases
 
@@ -196,7 +229,7 @@ hybrid boot layout. Fedora's signed kernel, shim and GRUB are preserved.
 
 On a Linux build host use a new directory on an xattr-capable filesystem
 with at least 35 GiB available. The build uses Fedora 45 rpmbuild,
-DNF5 with the download command, curl, rpmkeys, rpm2cpio, createrepo_c, Python 3, xz,
+DNF5 with the download command, mingw32-gcc, mingw64-gcc, curl, rpmkeys, rpm2cpio, createrepo_c, Python 3, xz,
 Bash, GNU tar and coreutils,
 erofs-utils 1.9.4 with SELinux and Zstandard support, GNU cpio, xorriso, setcap and
 isomd5sum. The output directory contains the ISO and its SHA-256 file.
