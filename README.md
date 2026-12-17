@@ -40,6 +40,20 @@ machine for offline checks. This substitutes a Qt item for the Plasma host.
 In a fresh Plasma session also check the launcher mascot, login and lock
 images, wallpaper settings, color changes and persistence after login.
 
+## Restart compatibility
+
+Both the live image and KIWI builds enable sysvoid-pci-reset.service
+independently of NVIDIA setup. On a physical UEFI Gigabyte Z790 AORUS
+ELITE AX with BIOS FQb, the service switches the default ACPI cold reset
+to PCI. It respects explicit reboot options, forced resets and the
+opt-out files /etc/sysvoid/disable-pci-reset and /etc/sysvoid/disable-efi-reset.
+Other boards, BIOS versions and VMs keep their existing settings.
+
+For an older installed sysVoid system, run `sudo bash scripts/install-pci-reset.sh`
+from this checkout. It enables the service for the next boot without restarting.
+See [updated media and checksums](releases/pci-reset/README.md).
+Run `python3 tests/pci-reset.py` on Linux to test the hardware checks.
+
 ## Source
 
 Commit `0036e7d` contains the original [Fedora f45 source](https://forge.fedoraproject.org/releng/kiwi-descriptions/commit/daf359394913068f4fc18a8b7aafc404caeb8257).

@@ -19,26 +19,22 @@ NVIDIA 620.85.02 RPM bundle. [SHA-256 checksum](sysVoid-OS-45-KDE-Live-x86_64-Bu
 - The NVIDIA Settings autostart loads a saved profile only when the NVIDIA
   module is present and the user has a nonempty ~/.nvidia-settings-rc.
   Opening NVIDIA Settings manually remains available.
-- On physical Gigabyte Z790 AORUS ELITE AX boards with BIOS FQb, the
-  sysvoid-efi-reset service selects the EFI restart method when Linux
-  defaults to ACPI. It leaves other machines, virtual machines and explicit
-  reboot kernel options alone. To opt out, create the empty file
-  /etc/sysvoid/disable-efi-reset before boot. No firmware is flashed.
+- On physical UEFI Gigabyte Z790 AORUS ELITE AX boards with BIOS FQb,
+  sysvoid-pci-reset.service switches the default ACPI cold reset to PCI.
+  Other boards, virtual machines and explicit reboot options are unchanged.
+  To opt out, create /etc/sysvoid/disable-pci-reset before boot.
 
 ## Refresh verification
 
-The RTX 3090 desktop skipped NVIDIA Settings with no saved profile and
-loaded a temporary test profile successfully. Both user and system service
-managers reported no failures. Linux accepted the EFI reset selection on
-the physical board. A physical reboot is still needed to verify that the
-machine completes a warm restart. The shutdown journal alone did not
-identify where the previous restart stopped.
+The RTX 3090 desktop completed two restarts using PCI cold reset after
+ACPI and EFI restart attempts failed. The exact cause of the earlier
+hang remains unconfirmed. The desktop also skipped NVIDIA Settings with
+no saved profile and loaded a temporary test profile successfully.
 
-The installed VM retained its ACPI reset method. The refreshed ISO passed
-the media check and booted to the KDE desktop with Secure Boot enabled.
-Both sysVoid boot services were enabled in the live session and the VM
-still used ACPI. The installation
-and skipped enrollment tests below refer to the original Build 7 ISO.
+The refreshed image passed its media check and booted to KDE with Secure
+Boot enabled. The VM skipped the enabled reset service and retained ACPI.
+The fresh installation and skipped enrollment tests below used the
+original Build 7 ISO.
 
 ## Original Build 7 VM verification
 

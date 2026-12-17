@@ -14,6 +14,12 @@ test -f /.profile && . /.profile
 echo "Configure image: [$kiwi_iname]-[$kiwi_profiles]..."
 
 if [[ "$kiwi_profiles" == *"KDE-Desktop-Live"* ]]; then
+    # Shared by KIWI and the pinned live image, independent of GPU packages.
+    test -s /usr/lib/systemd/system/sysvoid-pci-reset.service
+    test -s /usr/lib/systemd/system-preset/69-sysvoid-reset.preset
+    mkdir -p /etc/systemd/system/multi-user.target.wants
+    ln -sfn /usr/lib/systemd/system/sysvoid-pci-reset.service \
+        /etc/systemd/system/multi-user.target.wants/sysvoid-pci-reset.service
     # Preserve Fedora's platform, version, repositories and package identity.
     sed -e 's/^NAME=.*/NAME="sysVoid OS"/' \
         -e 's/^PRETTY_NAME=.*/PRETTY_NAME="sysVoid OS 45 (KDE Plasma Desktop)"/' \

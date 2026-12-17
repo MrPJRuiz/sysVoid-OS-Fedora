@@ -33,6 +33,8 @@ find "$repo/kiwi/root/usr" -type f -printf '%P\0' |
 sed -n '/^if .*KDE-Desktop-Live/,/^fi$/p' "$repo/kiwi/config.sh" > branding.sh
 test -s branding.sh
 chroot root /usr/bin/env kiwi_profiles=KDE-Desktop-Live bash -eu < branding.sh
+systemctl --root="$work/root" is-enabled sysvoid-pci-reset.service
+test ! -e root/usr/lib/systemd/system/sysvoid-efi-reset.service
 # Install the RPM in the live root so the disk installation inherits the
 # transaction trigger. Only this locally built package uses digest verification.
 bash "$repo/scripts/nvidia/install.sh" "$work/root"

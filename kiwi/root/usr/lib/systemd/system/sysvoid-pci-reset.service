@@ -1,10 +1,11 @@
 [Unit]
-Description=Use firmware reset on the Gigabyte Z790 AORUS ELITE AX with BIOS FQb
+Description=Use PCI cold reset on Gigabyte Z790 AORUS ELITE AX BIOS FQb
 ConditionVirtualization=no
 ConditionPathExists=/sys/firmware/efi/runtime
 ConditionPathExists=/sys/kernel/reboot/type
 ConditionKernelCommandLine=!reboot
 ConditionPathExists=!/etc/sysvoid/disable-efi-reset
+ConditionPathExists=!/etc/sysvoid/disable-pci-reset
 
 [Service]
 Type=oneshot
@@ -12,8 +13,10 @@ ExecCondition=/usr/bin/grep -Fxq "Gigabyte Technology Co., Ltd." /sys/class/dmi/
 ExecCondition=/usr/bin/grep -Fxq "Z790 AORUS ELITE AX" /sys/class/dmi/id/board_name
 ExecCondition=/usr/bin/grep -Fxq FQb /sys/class/dmi/id/bios_version
 ExecCondition=/usr/bin/grep -Fxq acpi /sys/kernel/reboot/type
-ExecStart=/usr/bin/sh -c 'echo efi > /sys/kernel/reboot/type'
-ExecStart=/usr/bin/grep -Fxq efi /sys/kernel/reboot/type
+ExecCondition=/usr/bin/grep -Fxq cold /sys/kernel/reboot/mode
+ExecCondition=/usr/bin/grep -Fxq 0 /sys/kernel/reboot/force
+ExecStart=/usr/bin/sh -c 'echo pci > /sys/kernel/reboot/type'
+ExecStart=/usr/bin/grep -Fxq pci /sys/kernel/reboot/type
 RemainAfterExit=yes
 
 [Install]

@@ -1,2 +1,1 @@
-enable sysvoid-efi-reset.service
 enable sysvoid-nouveau.service
