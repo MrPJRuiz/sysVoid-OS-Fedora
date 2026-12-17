@@ -44,6 +44,17 @@ def probe(api):
         return False
 
 
+def configure_nvidia_d3d12():
+    # VKD3D-Proton 3.2's VK_EXT_descriptor_heap path caused Xids with
+    # DLSS 310.9.16 on NVIDIA 620.85.02. Keep DXR and DLSS available.
+    if (not Path("/sys/module/nvidia").is_dir()
+            or os.environ.get("SYSVOID_WINE_DESCRIPTOR_HEAP") == "auto"):
+        return
+    config = os.environ.get("VKD3D_CONFIG", "")
+    if "no_descriptor_heap" not in re.split(r"[,;\s]+", config):
+        os.environ["VKD3D_CONFIG"] = ",".join(filter(None, (config, "no_descriptor_heap")))
+
+
 def setup():
     if MODE == "wined3d" or (MODE != "probe" and not hardware()):
         return ()
@@ -51,6 +62,7 @@ def setup():
         subprocess.run([WINE, "wineboot.exe", "-i"], check=True, timeout=120)
     if not probe("11"):
         return ()
+    configure_nvidia_d3d12()
     names = DXVK + PROTON if probe("12") else DXVK
     changes = []
     for arch, target, source in (("x64", "system32", "x86_64"), ("x32", "syswow64", "i386")):

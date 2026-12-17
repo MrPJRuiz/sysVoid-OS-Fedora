@@ -139,6 +139,14 @@ Use `SYSVOID_WINE_DEBUG=1 wine program.exe` to see the selection or
 The diagnostic option `SYSVOID_WINE_RENDERER=probe` permits testing
 on software Vulkan and still checks device creation.
 
+For Build 9, when the NVIDIA kernel module is loaded, the sysVoid Wine
+launcher adds `no_descriptor_heap` to `VKD3D_CONFIG` before the DX12
+probe. This avoids GPU faults seen with VKD3D-Proton 3.2, NVIDIA 620.85.02
+and DLSS 310.9.16 on an RTX 3090. It keeps DXR and DLSS available.
+Existing VKD3D options are preserved. For a controlled comparison with
+the upstream defaults, `SYSVOID_WINE_DESCRIPTOR_HEAP=auto` skips this
+addition. It does not remove flags you have set yourself.
+
 Run `python3 -B tests/wine-renderer.py` for the selection tests.
 In a disposable desktop session with both Vulkan and OpenGL available,
 run `bash tests/direct3d.sh`. The script uses a separate Wine prefix,

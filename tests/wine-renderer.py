@@ -38,6 +38,30 @@ class RendererTest(unittest.TestCase):
             with patch("subprocess.run", return_value=CompletedProcess([], 0, output)):
                 self.assertEqual(renderer.hardware(), expected)
 
+    def test_nvidia_descriptor_policy(self):
+        for nvidia, opt, initial, expected in (
+                (True, "", "", "no_descriptor_heap"),
+                (True, "", "debug", "debug,no_descriptor_heap"),
+                (True, "", "no_descriptor_heap,debug", "no_descriptor_heap,debug"),
+                (True, "auto", "debug", "debug"),
+                (False, "", "debug", "debug")):
+            with self.subTest(nvidia=nvidia, opt=opt, initial=initial), \
+                    patch.object(Path, "is_dir", return_value=nvidia), \
+                    patch.dict(renderer.os.environ, dict(VKD3D_CONFIG=initial,
+                               SYSVOID_WINE_DESCRIPTOR_HEAP=opt), clear=True):
+                renderer.configure_nvidia_d3d12()
+                renderer.configure_nvidia_d3d12()
+                self.assertEqual(renderer.os.environ["VKD3D_CONFIG"], expected)
+
+    def test_dx12_probe_inherits_nvidia_workaround(self):
+        with patch.object(renderer, "hardware", return_value=True), \
+                patch.dict(renderer.os.environ, {}, clear=True), \
+                patch.object(Path, "is_dir", return_value=True), \
+                patch("subprocess.run", return_value=CompletedProcess([], 0)) as run:
+            self.assertEqual(renderer.setup(), renderer.DXVK + renderer.PROTON)
+            self.assertEqual(run.call_args.args[0][-1], "12")
+            self.assertEqual(run.call_args.kwargs["env"]["VKD3D_CONFIG"], "no_descriptor_heap")
+
     def test_overlay_isolation(self):
         env = dict(MANGOHUD="1", DXVK_HUD="fps", VKD3D_HUD="full",
                    VK_INSTANCE_LAYERS="VK_LAYER_MANGOHUD_overlay_x86_64:other",
