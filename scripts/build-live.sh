@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Recreate the Build 3 live media from the pinned Fedora KDE x86_64 ISO.
+# Recreate the Build 4 live media from the pinned Fedora KDE x86_64 ISO.
 set -euo pipefail
 umask 022
 [[ $EUID == 0 ]] || { echo "Run this script as root on a Linux filesystem." >&2; exit 1; }
@@ -10,7 +10,9 @@ sha=79703d9f3b21a4f7873f2874ec129d6511cb00a08532d8f9b36daacaa96e97a5
 printf '%s  %s\n' "$sha" "$base" | sha256sum -c -
 mkdir -m 700 "$work"
 cd "$work"
-iso=sysVoid-OS-45-KDE-Live-x86_64-Build-3.iso
+iso=sysVoid-OS-45-KDE-Live-x86_64-Build-4.iso
+rpmbuild --define "_topdir $work/rpmbuild" --define "_sourcedir $repo/branding" \
+    -bb "$repo/branding/sysvoid-branding.spec"
 xorriso -osirrox on -indev "$base" \
     -extract /LiveOS/squashfs.img base.img -extract /boot/grub2/grub.cfg grub.orig \
     -extract /boot/x86_64/loader/initrd initrd
@@ -31,6 +33,15 @@ find "$repo/kiwi/root/usr" -type f -printf '%P\0' |
 sed -n '/^if .*KDE-Desktop-Live/,/^fi$/p' "$repo/kiwi/config.sh" > branding.sh
 test -s branding.sh
 chroot root /usr/bin/env kiwi_profiles=KDE-Desktop-Live bash -eu < branding.sh
+# Install the RPM in the live root so the disk installation inherits the
+# transaction trigger. Only this locally built package uses digest verification.
+cp rpmbuild/RPMS/noarch/sysvoid-branding-*.rpm root/tmp/sysvoid-branding.rpm
+chroot root rpm --define '_pkgverify_level digest' -U /tmp/sysvoid-branding.rpm
+rm root/tmp/sysvoid-branding.rpm
+chroot root rpm -V --noscripts sysvoid-branding
+chroot root rpm -q --filetriggers sysvoid-branding | grep 'transfiletriggerin'
+test -x root/usr/lib/kernel/install.d/15-sysvoid.install
+chroot root /usr/libexec/sysvoid-branding
 grep -q '^NAME="sysVoid OS"$' root/etc/os-release
 # The live initramfs runs before the root image is mounted. Append a newc
 # archive containing the same three Plymouth files as the installed system.

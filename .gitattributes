@@ -1,2 +1,4 @@
 kiwi/** -text
 scripts/*.sh text eol=lf
+branding/* text eol=lf
+tests/*.sh text eol=lf

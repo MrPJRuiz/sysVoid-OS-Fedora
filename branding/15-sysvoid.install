@@ -1,0 +1,7 @@
+#!/bin/sh
+# Fedora's 20-grub and 50-dracut read the name and splash before posttrans.
+# Never block a kernel install on a cosmetic failure.
+if [ "$1" = add ]; then
+    /usr/libexec/sysvoid-branding --boot || echo "sysVoid boot branding refresh failed" >&2
+fi
+exit 0

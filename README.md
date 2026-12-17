@@ -38,7 +38,23 @@ profiles. See [the KDE team profiles](kiwi/teams/kde.xml) for live media
 and [the desktop definition](kiwi/components/desktops/kde.xml) for packages.
 Upstream license terms are in [COPYING](kiwi/COPYING).
 
-## Build 3 for x86_64
+## Build 4 for x86_64
+
+Build 4 installs the local `sysvoid-branding` RPM in the live filesystem.
+Its [transaction trigger](branding/sysvoid-branding.spec) refreshes the
+sysVoid defaults after relevant Fedora RPM installations and updates.
+The [kernel hook](branding/15-sysvoid.install) runs before Fedora's
+20-grub and 50-dracut hooks so a combined release and kernel update
+uses the sysVoid name and mascot. It leaves existing boot entries,
+kernel arguments and initramfs images alone. No background service runs.
+
+The [refresh script](branding/refresh.py) reads Fedora's current version
+and metadata from `/usr/lib/os-release`. It keeps `ID=fedora` and updates
+only the display fields in the generated `/etc/os-release`. To customize
+system branding, edit the source and rebuild the package. Personal Plasma
+preferences under home directories are untouched. Verify after a Fedora
+major upgrade, since vendor paths, launch commands and hooks can change.
+See the [Build 4 verification notes](releases/build-4/README.md).
 
 Build 3 retains the mascot during Plymouth startup, the dawn scene for
 Plasma Setup, and the night scene for Plasma Login. The setup wizard
@@ -47,19 +63,20 @@ unchanged. See [Build 3 weather tests](releases/build-3/README.md),
 [Build 2 verification](releases/build-2/README.md) and
 the [Build 1 results](releases/build-1/README.md).
 
-Build 3 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
+Build 4 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
 as its package snapshot. The build script checks the input SHA-256, extracts
 the EROFS filesystem, applies the KDE branding from this repository,
 adds a Plymouth overlay to the live initramfs, and replays the original
 hybrid boot layout. Fedora's signed kernel, shim and GRUB are preserved.
 
 On a Linux build host use a new directory on an xattr-capable filesystem
-with at least 30 GiB available. The build uses Bash, GNU tar and coreutils,
+with at least 30 GiB available. The build uses Fedora 45 rpmbuild,
+Bash, GNU tar and coreutils,
 erofs-utils 1.9.4 with SELinux and Zstandard support, GNU cpio, xorriso, setcap and
 isomd5sum. The output directory contains the ISO and its SHA-256 file.
 
 ```bash
-sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build3
+sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build4
 ```
 
 The output hash varies with timestamps and filesystem UUIDs. Write the
