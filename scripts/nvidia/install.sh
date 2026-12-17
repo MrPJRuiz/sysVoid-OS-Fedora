@@ -2,6 +2,7 @@
 set -eu
 root=${1:?image root}
 cd "$(dirname "$0")"
+bash install-fixes.sh "$root"
 exe() { install -Dm755 "$1" "$root/usr/libexec/sysvoid-$2"; }
 exe prepare.py nvidia-prepare
 exe setup.py nvidia-setup

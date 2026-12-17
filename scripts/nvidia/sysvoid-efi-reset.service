@@ -1,0 +1,20 @@
+[Unit]
+Description=Use firmware reset on the Gigabyte Z790 AORUS ELITE AX with BIOS FQb
+ConditionVirtualization=no
+ConditionPathExists=/sys/firmware/efi/runtime
+ConditionPathExists=/sys/kernel/reboot/type
+ConditionKernelCommandLine=!reboot
+ConditionPathExists=!/etc/sysvoid/disable-efi-reset
+
+[Service]
+Type=oneshot
+ExecCondition=/usr/bin/grep -Fxq "Gigabyte Technology Co., Ltd." /sys/class/dmi/id/board_vendor
+ExecCondition=/usr/bin/grep -Fxq "Z790 AORUS ELITE AX" /sys/class/dmi/id/board_name
+ExecCondition=/usr/bin/grep -Fxq FQb /sys/class/dmi/id/bios_version
+ExecCondition=/usr/bin/grep -Fxq acpi /sys/kernel/reboot/type
+ExecStart=/usr/bin/sh -c 'echo efi > /sys/kernel/reboot/type'
+ExecStart=/usr/bin/grep -Fxq efi /sys/kernel/reboot/type
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
