@@ -82,6 +82,11 @@ def desktop(version):
         r"^Exec=/usr/libexec/plasma-setup$",
         "Exec=/usr/bin/env XDG_DATA_DIRS=/usr/share/sysvoid/setup:/usr/local/share:/usr/share /usr/libexec/plasma-setup",
         text, flags=re.M))
+    # Keep KDE's layout, translations and original artwork intact.
+    if (ART / "setup-characters.png").is_file():
+        edit("/usr/share/plasma/packages/org.kde.plasmasetup.finished/contents/ui/main.qml",
+             lambda text: text.replace('"konqi-calling.png"',
+                                       '"file:///usr/share/sysvoid/setup-characters.png"'))
     edit("/usr/share/kde-settings/kde-profile/default/xdg/kscreenlockerrc",
          lambda text: text.replace(FEDORA, "file:///usr/share/backgrounds/sysvoid.png"))
     edit("/usr/lib/plasmalogin/defaults.conf", lambda text: text.replace(FEDORA, NIGHT))

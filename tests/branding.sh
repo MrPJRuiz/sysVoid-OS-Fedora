@@ -22,6 +22,8 @@ grep -q '^UseFirmwareBackground=false' /usr/share/plymouth/themes/bgrt/bgrt.plym
 grep -q '^Image=.*sysvoid/night.png' /usr/lib/plasmalogin/defaults.conf
 grep -q '^Icon=sysvoid-mascot' /usr/share/plasma/plasma-welcome/intro-customization.desktop
 grep -q '^Exec=.*sysvoid/setup:' /usr/share/plasma-setup/plasma-setup.desktop
+test -s /usr/share/sysvoid/setup-characters.png
+grep -Fq 'file:///usr/share/sysvoid/setup-characters.png' /usr/share/plasma/packages/org.kde.plasmasetup.finished/contents/ui/main.qml
 rpm -V --noscripts sysvoid-branding
 changes=$(/usr/libexec/sysvoid-branding)
 test -z "$changes"
