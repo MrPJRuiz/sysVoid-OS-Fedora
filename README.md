@@ -1,7 +1,7 @@
 # sysVoid-OS-Fedora
 sysVoid OS starts from Fedora KDE Plasma Desktop 45. The KDE live image
-keeps the Fedora package selection, repositories and desktop layout.
-Only the visual identity, wallpaper and related color settings change.
+keeps Fedora's desktop layout and default graphics stack. Build 5 also
+carries an optional offline NVIDIA driver bundle for installed systems.
 
 ## Desktop
 
@@ -38,7 +38,40 @@ profiles. See [the KDE team profiles](kiwi/teams/kde.xml) for live media
 and [the desktop definition](kiwi/components/desktops/kde.xml) for packages.
 Upstream license terms are in [COPYING](kiwi/COPYING).
 
-## Build 4 for x86_64
+## Build 5 for x86_64
+
+### Optional NVIDIA open kernel modules
+
+On a supported NVIDIA PC, check the hardware and package checksums with
+`sysvoid-nvidia-install --check`. The live session continues to use Fedora
+graphics. After installing to disk, run the following in Konsole.
+
+```bash
+sudo sysvoid-nvidia-install
+```
+
+This opts into RPM Fusion's NVIDIA driver repository for future updates.
+It installs NVIDIA's open kernel modules, matching proprietary user-space
+libraries and the nvidia-smi tool. The installer uses the local, signed
+RPM bundle on the original ISO kernel. Updated kernels need internet access
+and matching kernel-devel packages. Each machine generates its own signing key.
+
+With Secure Boot enabled, if the installer reports an unenrolled key,
+run this **at the PC** when you are ready to restart.
+
+```bash
+sudo mokutil --import /etc/pki/akmods/certs/public_key.der
+```
+
+Choose a temporary password. Restart, select **Enroll MOK**, **Continue**,
+then **Yes**, enter that password and reboot. Verify the active driver with
+`nvidia-smi` and `cat /proc/driver/nvidia/version`. Look for the GPU model
+and **Open Kernel Module**. The installer enables the Nouveau fallback
+service and never restarts the computer itself.
+
+See [Build 5 verification](releases/build-5/README.md) for test coverage.
+
+### Branding across updates
 
 Build 4 installs the local `sysvoid-branding` RPM in the live filesystem.
 Its [transaction trigger](branding/sysvoid-branding.spec) refreshes the
@@ -63,23 +96,28 @@ unchanged. See [Build 3 weather tests](releases/build-3/README.md),
 [Build 2 verification](releases/build-2/README.md) and
 the [Build 1 results](releases/build-1/README.md).
 
-Build 4 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
+Build 5 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
 as its package snapshot. The build script checks the input SHA-256, extracts
 the EROFS filesystem, applies the KDE branding from this repository,
 adds a Plymouth overlay to the live initramfs, and replays the original
 hybrid boot layout. Fedora's signed kernel, shim and GRUB are preserved.
 
 On a Linux build host use a new directory on an xattr-capable filesystem
-with at least 30 GiB available. The build uses Fedora 45 rpmbuild,
+with at least 35 GiB available. The build uses Fedora 45 rpmbuild,
+DNF5, rpmkeys, rpm2cpio, createrepo_c, Python 3, xz,
 Bash, GNU tar and coreutils,
 erofs-utils 1.9.4 with SELinux and Zstandard support, GNU cpio, xorriso, setcap and
 isomd5sum. The output directory contains the ISO and its SHA-256 file.
 
 ```bash
-sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build4
+sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build5
 ```
 
-The output hash varies with timestamps and filesystem UUIDs. Write the
+The build resolves the NVIDIA packages against the Fedora live root.
+To reuse a previously verified package set, pass `NVIDIA_RPM_DIR` as an
+absolute path to the RPM directory. The build verifies package signatures
+with the Fedora and RPM Fusion keys from the pinned image.
+The output hash varies with package versions, timestamps and filesystem UUIDs. Write the
 ISO as a disk image to a spare USB drive. This erases the USB drive.
 Choose **Test this media & start sysVoid OS 45** to run the integrity
 check before exploring the live session.
