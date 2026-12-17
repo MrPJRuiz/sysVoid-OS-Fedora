@@ -4,6 +4,8 @@ keeps Fedora's desktop layout and default graphics stack. Build 7 includes
 the sysVoid character pair on the final setup screen and an optional
 offline NVIDIA driver bundle for installed systems.
 
+[Download Alpha 2 (Build 7)](https://github.com/MrPJRuiz/sysVoid-OS-Fedora/releases/tag/v0.1.0-alpha.2) · [Checksums for the three ISO parts](releases/build-7/parts.sha256)
+
 ## Desktop
 
 The original Alpha 1 artwork lives under `kiwi/root/usr/share`. The
