@@ -1,0 +1,13 @@
+[Unit]
+Description=Keep the sysVoid graphics login usable on NVIDIA fallback
+After=akmods.service nvidia-fallback.service systemd-modules-load.service
+Before=display-manager.service
+ConditionPathExistsGlob=/sys/bus/pci/devices/*/vendor
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/sysvoid-nouveau
+TimeoutStartSec=25s
+
+[Install]
+WantedBy=graphical.target

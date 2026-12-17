@@ -2,6 +2,7 @@
 # Opt in on the installed PC. Never bake a machine's signing key into media.
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin
+export LC_ALL=C
 cd /usr/share/sysvoid/nvidia
 case ${1:-} in
     --check|'') ;;
@@ -65,9 +66,14 @@ if [[ $(modinfo -F license nvidia) != 'Dual MIT/GPL' ]]; then
 fi
 test "$(modinfo -F license nvidia)" = 'Dual MIT/GPL'
 test "$(modinfo -F version nvidia)" = "$(rpm -q --qf '%{VERSION}' xorg-x11-drv-nvidia)"
-test -n "$(modinfo -F signer nvidia)"
+serial=$(openssl x509 -inform DER -in "$cert" -noout -serial | cut -d= -f2)
+[[ -n $serial ]]
+for module in nvidia nvidia_drm nvidia_modeset nvidia_uvm; do
+    key=$(modinfo -k "$k" -F sig_key "$module" | tr -d :)
+    [[ ${key^^} == "${serial^^}" ]] || { echo "$module signing key mismatch" >&2; exit 1; }
+done
 echo "NVIDIA open $(modinfo -F version nvidia) staged for $k."
-if mokutil --sb-state | grep -q 'SecureBoot enabled' && ! mokutil --test-key "$cert"; then
+if mokutil --sb-state | grep -q 'SecureBoot enabled' && mokutil --test-key "$cert" | grep -q ' is not enrolled$'; then
     echo "Before restarting, run sudo mokutil --import $cert"
     echo "Set a temporary password. On reboot select Enroll MOK, Continue, then Yes."
 fi

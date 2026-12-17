@@ -83,6 +83,20 @@ def skip_theme_page(text):
                         "PlasmaSetupComponents.SetupModule {\n    available: false", 1)
 
 
+def graphics_choice(text):
+    if "SysVoid.GraphicsChoice" in text or not (ART / "GraphicsChoice.qml").is_file():
+        return text
+    return text.replace("import QtQuick\n", 'import QtQuick\nimport "file:///usr/share/sysvoid" as SysVoid\n', 1).replace(
+        "            Image {", """            SysVoid.GraphicsChoice {
+                id: graphics
+                Layout.alignment: Qt.AlignHCenter
+            }
+
+            Image {""", 1).replace("mainColumn.height - finishedMessage.height",
+                                  "mainColumn.height - (graphics.visible ? graphics.height : 0) - finishedMessage.height").replace(
+        "nextEnabled: true", "nextEnabled: !graphics.busy")
+
+
 def desktop(version):
     edit("/etc/xdg/kcm-about-distrorc", lambda text: text.replace(
         "LogoPath=/usr/share/pixmaps/system-logo-white.png",
@@ -96,8 +110,8 @@ def desktop(version):
     # Keep KDE's layout, translations and original artwork intact.
     if (ART / "setup-characters.png").is_file():
         edit("/usr/share/plasma/packages/org.kde.plasmasetup.finished/contents/ui/main.qml",
-             lambda text: text.replace('"konqi-calling.png"',
-                                       '"file:///usr/share/sysvoid/setup-characters.png"'))
+             lambda text: graphics_choice(text.replace('"konqi-calling.png"',
+                                       '"file:///usr/share/sysvoid/setup-characters.png"')))
     edit("/usr/share/kde-settings/kde-profile/default/xdg/kscreenlockerrc",
          lambda text: text.replace(FEDORA, "file:///usr/share/backgrounds/sysvoid.png"))
     edit("/usr/lib/plasmalogin/defaults.conf", lambda text: text.replace(FEDORA, NIGHT))

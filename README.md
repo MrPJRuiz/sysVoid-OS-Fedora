@@ -1,6 +1,6 @@
 # sysVoid-OS-Fedora
 sysVoid OS starts from Fedora KDE Plasma Desktop 45. The KDE live image
-keeps Fedora's desktop layout and default graphics stack. Build 6 includes
+keeps Fedora's desktop layout and default graphics stack. Build 7 includes
 the sysVoid character pair on the final setup screen and an optional
 offline NVIDIA driver bundle for installed systems.
 
@@ -22,7 +22,7 @@ and local sunrise and sunset** to stop both requests. With weather off or
 no fresh forecast, the wallpaper uses local time with dawn centered at
 06:00 and sunset at 18:00.
 
-The next build switches the primary desktop to sysVoid Light at sunrise
+Build 7 switches the primary desktop to sysVoid Light at sunrise
 and sysVoid Dark at sunset. The panel, KDE apps and applications that
 follow the system appearance switch together. Both schemes use Breeze
 with a 10% tint. The accent follows the displayed image, so the dawn
@@ -48,17 +48,29 @@ profiles. See [the KDE team profiles](kiwi/teams/kde.xml) for live media
 and [the desktop definition](kiwi/components/desktops/kde.xml) for packages.
 Upstream license terms are in [COPYING](kiwi/COPYING).
 
-## Build 6 for x86_64
+## Build 7 for x86_64
 
-See the [Build 6 notes and checksums](releases/build-6/README.md).
+See the [Build 7 test notes](releases/build-7/README.md) or the
+[Build 6 release and checksums](releases/build-6/README.md).
 The sysVoid Plymouth splash starts after the firmware hands off to the OS.
 The first logo shown by UEFI depends on the computer or VM firmware.
 
 ### Optional NVIDIA open kernel modules
 
-On a supported NVIDIA PC, check the hardware and package checksums with
-`sysvoid-nvidia-install --check`. The live session continues to use Fedora
-graphics. After installing to disk, run the following in Konsole.
+The live session uses Fedora graphics. On a supported PC, select **Install
+NVIDIA open kernel drivers** on the final Plasma Setup screen. Sign in as
+the new administrator and approve the installation. To do it later, open
+**sysVoid NVIDIA Setup** from the application menu.
+
+If prompted, write down the temporary PIN before restarting. Press a key at
+the blue MOK prompt, choose **Enroll MOK → Continue → Yes**, type the PIN
+and press Enter. The digits stay hidden. Choose **Reboot**. Leave Secure
+Boot enabled. If you skip enrollment and Nouveau loads, the login manager
+and Plasma skip the inactive NVIDIA Vulkan driver to prevent an Xwayland
+startup hang. Open **sysVoid NVIDIA Setup** to retry.
+
+For manual installation only, check the hardware and package checksums
+with `sysvoid-nvidia-install --check`, then run the following in Konsole.
 
 ```bash
 sudo sysvoid-nvidia-install
@@ -70,7 +82,7 @@ libraries and the nvidia-smi tool. The installer uses the local, signed
 RPM bundle on the original ISO kernel. Updated kernels need internet access
 and matching kernel-devel packages. Each machine generates its own signing key.
 
-With Secure Boot enabled, if the installer reports an unenrolled key,
+With Secure Boot enabled, if the command-line installer reports an unenrolled key,
 run this **at the PC** when you are ready to restart.
 
 ```bash
@@ -112,7 +124,7 @@ unchanged. See [Build 3 weather tests](releases/build-3/README.md),
 [Build 2 verification](releases/build-2/README.md) and
 the [Build 1 results](releases/build-1/README.md).
 
-Build 6 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
+Build 7 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
 as its package snapshot. The build script checks the input SHA-256, extracts
 the EROFS filesystem, applies the KDE branding from this repository,
 adds a Plymouth overlay to the live initramfs, and replays the original
@@ -126,7 +138,7 @@ erofs-utils 1.9.4 with SELinux and Zstandard support, GNU cpio, xorriso, setcap 
 isomd5sum. The output directory contains the ISO and its SHA-256 file.
 
 ```bash
-sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build6
+sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build7
 ```
 
 The build resolves the NVIDIA packages against the Fedora live root.

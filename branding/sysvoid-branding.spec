@@ -1,6 +1,6 @@
 Name:           sysvoid-branding
 Version:        1.0
-Release:        3
+Release:        4
 Summary:        Keep the sysVoid OS visual identity across Fedora KDE updates
 License:        GPL-3.0-or-later
 BuildArch:      noarch
