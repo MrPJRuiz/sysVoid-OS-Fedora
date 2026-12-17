@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Recreate the Build 1 live media from the pinned Fedora KDE x86_64 ISO.
+set -euo pipefail
+umask 022
+[[ $EUID == 0 ]] || { echo "Run this script as root on a Linux filesystem." >&2; exit 1; }
+repo=$(cd "$(dirname "$0")/.." && pwd)
+base=$(realpath "${1:?Supply the Fedora KDE 45 x86_64 ISO}")
+work=$(realpath -m "${2:?Supply a new build directory}")
+sha=79703d9f3b21a4f7873f2874ec129d6511cb00a08532d8f9b36daacaa96e97a5
+printf '%s  %s\n' "$sha" "$base" | sha256sum -c -
+mkdir -m 700 "$work"
+cd "$work"
+iso=sysVoid-OS-45-KDE-Live-x86_64-Build-1.iso
+xorriso -osirrox on -indev "$base" \
+    -extract /LiveOS/squashfs.img base.img -extract /boot/grub2/grub.cfg grub.orig
+fsck.erofs --xattrs --extract="$work/root" base.img
+
+# Fedora's EROFS extraction can lose capabilities when it restores ownership.
+# Restore only capabilities declared by installed packages.
+chroot root rpm -qa --qf '[%{FILENAMES} %{FILECAPS}\n]' > files.txt
+while read -r file cap; do
+    if [[ $cap == cap_* ]]; then setcap "$cap" "root$file"; fi
+done < files.txt
+
+# Preserve modes and ownership on existing Fedora directories.
+tar -C "$repo/kiwi/root" --owner=0 --group=0 --mode='u=rwX,go=rX' -cf - usr |
+    tar -C root --no-overwrite-dir -xf -
+find "$repo/kiwi/root/usr" -type f -printf '%P\0' |
+    while IFS= read -r -d '' file; do chmod 0644 "root/usr/$file"; done
+sed -n '/^if .*KDE-Desktop-Live/,/^fi$/p' "$repo/kiwi/config.sh" > branding.sh
+test -s branding.sh
+chroot root /usr/bin/env kiwi_profiles=KDE-Desktop-Live bash -eu < branding.sh
+grep -q '^NAME="sysVoid OS"$' root/etc/os-release
+mkfs.erofs -zzstd,level=6 -C65536 --workers=12 \
+    --file-contexts="$work/root/etc/selinux/targeted/contexts/files/file_contexts" live.img root
+fsck.erofs --extract live.img
+sed 's/Fedora-KDE-Desktop-Live/sysVoid OS 45/g;s/Fedora-KDE-Live-45/sysVoid-OS-KDE-Live-45/g' \
+    grub.orig > grub.cfg
+grep -q 'CDLABEL=sysVoid-OS-KDE-Live-45' grub.cfg
+xorriso -indev "$base" -outdev "$iso" -volid sysVoid-OS-KDE-Live-45 \
+    -publisher 'sysVoid OS' -application_id sysVoid-OS-KDE_Desktop-Live-45 \
+    -map live.img /LiveOS/squashfs.img -map grub.cfg /boot/grub2/grub.cfg \
+    -boot_image any replay -commit -end
+implantisomd5 --force "$iso"
+checkisomd5 "$iso"
+sha256sum "$iso" > "$iso.sha256"

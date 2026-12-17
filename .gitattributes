@@ -1,1 +1,2 @@
 kiwi/** -text
+scripts/*.sh text eol=lf

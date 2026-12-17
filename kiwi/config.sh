@@ -22,6 +22,8 @@ if [[ "$kiwi_profiles" == *"KDE-Desktop-Live"* ]]; then
     mv -f /etc/os-release.sysvoid /etc/os-release
     install -Dm644 /usr/share/pixmaps/sysvoid-mascot.svg \
         /usr/share/icons/hicolor/scalable/apps/sysvoid-mascot.svg
+    kwriteconfig6 --file /etc/xdg/kcm-about-distrorc --group General \
+        --key LogoPath /usr/share/pixmaps/sysvoid-mascot.svg
     kwriteconfig6 --file /etc/xdg/kdeglobals --group General \
         --key accentColorFromWallpaper --type bool true
     # Let Plasma tint Breeze surfaces as well as selections and focus rings.
@@ -30,14 +32,34 @@ if [[ "$kiwi_profiles" == *"KDE-Desktop-Live"* ]]; then
         cp "/usr/share/color-schemes/Breeze${mode}.colors" "$scheme"
         sed -i '/^Name\[/d' "$scheme"
         kwriteconfig6 --file "$scheme" --group General --key Name "sysVoid $mode"
+        kwriteconfig6 --file "$scheme" --group General --key ColorScheme "sysVoid$mode"
         kwriteconfig6 --file "$scheme" --group General --key TintFactor 0.10
     done
     kwriteconfig6 --file /etc/xdg/kscreenlockerrc --group Greeter \
         --group Wallpaper --group org.kde.image --group General \
         --key Image file:///usr/share/backgrounds/sysvoid.png
-    if [[ -d /usr/share/sddm/themes/breeze ]]; then
-        kwriteconfig6 --file /usr/share/sddm/themes/breeze/theme.conf.user \
-            --group General --key background /usr/share/backgrounds/sysvoid.png
+    kwriteconfig6 --file /etc/plasmalogin.conf.d/sysvoid.conf --group Greeter \
+        --group Wallpaper --group org.kde.image --group General \
+        --key Image file:///usr/share/backgrounds/sysvoid.png
+    chmod 0644 /etc/plasmalogin.conf.d/sysvoid.conf
+    sed -i -e '/^Name/s/Fedora/sysVoid OS/g' -e 's/^Icon=.*/Icon=sysvoid-mascot/' \
+        -e '/^Comment\[/d' -e 's/^Comment=.*/Comment=sysVoid OS 45 with KDE Plasma/' \
+        -e 's|^URL=.*|URL=https://github.com/MrPJRuiz/sysVoid-OS-Fedora|' \
+        /usr/share/plasma/plasma-welcome/intro-customization.desktop
+    sed -i 's|file:///usr/share/wallpapers/Fedora/|file:///usr/share/backgrounds/sysvoid.png|g' \
+        /usr/share/kde-settings/kde-profile/default/xdg/kscreenlockerrc
+    sed -i -e 's/^Name=.*/Name=Install sysVoid OS/' -e 's/^Icon=.*/Icon=sysvoid-mascot/' \
+        /usr/share/applications/liveinst.desktop
+    # Cockpit serves Anaconda's header from a separate branding directory.
+    # Use the original PNG embedded in the mascot, leaving Fedora's shared
+    # system-logo-white.png and the installer code untouched.
+    brand=/usr/share/cockpit/branding/fedora
+    if [[ -f "$brand/branding.css" ]]; then
+        sed -n 's|.*base64,\([^"]*\)".*|\1|p' /usr/share/pixmaps/sysvoid-mascot.svg \
+            | base64 -d > "$brand/sysvoid.png"
+        test -s "$brand/sysvoid.png"
+        mv -f "$brand/sysvoid.png" "$brand/logo.png"
+        echo '.anaconda .logo { filter: none !important; mix-blend-mode: normal !important; }' >> "$brand/branding.css"
     fi
     echo 'GRUB_DISTRIBUTOR="sysVoid OS"' >> /etc/default/grub
 fi

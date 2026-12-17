@@ -34,7 +34,29 @@ profiles. See [the KDE team profiles](kiwi/teams/kde.xml) for live media
 and [the desktop definition](kiwi/components/desktops/kde.xml) for packages.
 Upstream license terms are in [COPYING](kiwi/COPYING).
 
-## Build the KDE live image
+## Build 1 for x86_64
+
+Build 1 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
+as its package snapshot. The build script checks the input SHA-256, extracts
+the EROFS filesystem, applies the KDE branding from this repository, and
+replays the original hybrid boot layout. It preserves Fedora's signed boot
+components. The custom ISO is independently built.
+
+On a Linux build host use a new directory on an xattr-capable filesystem
+with at least 30 GiB available. The build uses Bash, GNU tar and coreutils,
+erofs-utils 1.9.4 with SELinux and Zstandard support, xorriso, setcap and
+isomd5sum. The output directory contains the ISO and its SHA-256 file.
+
+```bash
+sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build1
+```
+
+The output hash varies with timestamps and filesystem UUIDs. Write the
+ISO as a disk image to a spare USB drive. This erases the USB drive.
+Choose **Test this media & start sysVoid OS 45** to run the integrity
+check before exploring the live session.
+
+## Alternative KIWI build from repositories
 
 Use a clean Git checkout on a Fedora 45 Linux filesystem so executable
 bits and the `kiwi/repositories/core.xml` symlink are preserved. A Windows
