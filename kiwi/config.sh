@@ -38,10 +38,39 @@ if [[ "$kiwi_profiles" == *"KDE-Desktop-Live"* ]]; then
     kwriteconfig6 --file /etc/xdg/kscreenlockerrc --group Greeter \
         --group Wallpaper --group org.kde.image --group General \
         --key Image file:///usr/share/backgrounds/sysvoid.png
-    kwriteconfig6 --file /etc/plasmalogin.conf.d/sysvoid.conf --group Greeter \
-        --group Wallpaper --group org.kde.image --group General \
-        --key Image file:///usr/share/backgrounds/sysvoid.png
-    chmod 0644 /etc/plasmalogin.conf.d/sysvoid.conf
+    # Plasma Login reads the main configuration and Fedora's greeter defaults.
+    # Keep #User= and #Session= intact for Fedora's live autologin script.
+    night=file:///usr/share/backgrounds/sysvoid/night.png
+    printf '\n[Greeter][Wallpaper][org.kde.image][General]\nImage=%s\nPreviewImage=%s\n' \
+        "$night" "$night" >> /etc/plasmalogin.conf
+    for key in Image PreviewImage; do
+        kwriteconfig6 --file /usr/lib/plasmalogin/defaults.conf --group Greeter \
+            --group Wallpaper --group org.kde.image --group General --key "$key" "$night"
+    done
+
+    # Fedora 45's Plasma Setup requests two fixed JPEG XL filenames.
+    # Only the wizard gets this search path. Keep the installed wallpapers.
+    setup=/usr/share/sysvoid/setup
+    for variant in images images_dark; do
+        dir="$setup/wallpapers/Default/contents/$variant"
+        mkdir -p "$dir"
+        for size in 5120x2880 1440x2960; do
+            ln -sfn /usr/share/sysvoid/setup.jxl "$dir/$size.jxl"
+        done
+    done
+    sed -i "s|^Exec=/usr/libexec/plasma-setup$|Exec=/usr/bin/env XDG_DATA_DIRS=$setup:/usr/local/share:/usr/share /usr/libexec/plasma-setup|" \
+        /usr/share/plasma-setup/plasma-setup.desktop
+
+    # Preserve the two-step prompt and progress animation. Replace only the
+    # watermark and boot background. The original watermark is a hard link.
+    themes=/usr/share/plymouth/themes
+    install -m 0644 /usr/share/sysvoid/mascot-boot.png "$themes/spinner/watermark.png.new"
+    mv -f "$themes/spinner/watermark.png.new" "$themes/spinner/watermark.png"
+    sed -i -e 's/^WatermarkVerticalAlignment=.*/WatermarkVerticalAlignment=.32/' \
+        -e 's/^UseFirmwareBackground=true/UseFirmwareBackground=false/' \
+        -e 's/^BackgroundStartColor=.*/BackgroundStartColor=0x1a1027/' \
+        -e 's/^BackgroundEndColor=.*/BackgroundEndColor=0x080510/' \
+        "$themes/bgrt/bgrt.plymouth" "$themes/spinner/spinner.plymouth"
     sed -i -e '/^Name/s/Fedora/sysVoid OS/g' -e 's/^Icon=.*/Icon=sysvoid-mascot/' \
         -e '/^Comment\[/d' -e 's/^Comment=.*/Comment=sysVoid OS 45 with KDE Plasma/' \
         -e 's|^URL=.*|URL=https://github.com/MrPJRuiz/sysVoid-OS-Fedora|' \

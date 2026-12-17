@@ -34,30 +34,50 @@ profiles. See [the KDE team profiles](kiwi/teams/kde.xml) for live media
 and [the desktop definition](kiwi/components/desktops/kde.xml) for packages.
 Upstream license terms are in [COPYING](kiwi/COPYING).
 
-## Build 1 for x86_64
+## Build 2 for x86_64
 
-See the [test results and checksum](releases/build-1/README.md) for the
-first installable image.
+Build 2 uses the mascot during Plymouth startup, the dawn scene for
+Plasma Setup, and the night scene for Plasma Login. The setup wizard
+has its own wallpaper search path. The stock wallpaper collection is
+unchanged. See [Build 2 verification](releases/build-2/README.md) and
+the [Build 1 results](releases/build-1/README.md).
 
-Build 1 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
+Build 2 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
 as its package snapshot. The build script checks the input SHA-256, extracts
-the EROFS filesystem, applies the KDE branding from this repository, and
-replays the original hybrid boot layout. It preserves Fedora's signed boot
-components. The custom ISO is independently built.
+the EROFS filesystem, applies the KDE branding from this repository,
+adds a Plymouth overlay to the live initramfs, and replays the original
+hybrid boot layout. Fedora's signed kernel, shim and GRUB are preserved.
 
 On a Linux build host use a new directory on an xattr-capable filesystem
 with at least 30 GiB available. The build uses Bash, GNU tar and coreutils,
-erofs-utils 1.9.4 with SELinux and Zstandard support, xorriso, setcap and
+erofs-utils 1.9.4 with SELinux and Zstandard support, GNU cpio, xorriso, setcap and
 isomd5sum. The output directory contains the ISO and its SHA-256 file.
 
 ```bash
-sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build1
+sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build2
 ```
 
 The output hash varies with timestamps and filesystem UUIDs. Write the
 ISO as a disk image to a spare USB drive. This erases the USB drive.
 Choose **Test this media & start sysVoid OS 45** to run the integrity
 check before exploring the live session.
+
+### Refreshing the boot and setup artwork
+
+The two derived assets are checked in. To refresh them after changing
+the artwork, run the following from the repository root with librsvg
+and JPEG XL tools on the build host. The setup layout adds space around
+the dawn scene for Plasma's 120% zoom on the first screen.
+
+```bash
+art=kiwi/root/usr/share
+work=$(mktemp -d)
+rsvg-convert -w 192 -h 192 "$art/pixmaps/sysvoid-mascot.svg" -o "$art/sysvoid/mascot-boot.png"
+cp scripts/setup-layout.svg "$art/backgrounds/sysvoid/dawn.png" "$work/"
+rsvg-convert "$work/setup-layout.svg" -o "$work/setup.png"
+cjxl "$work/setup.png" "$work/setup.jxl" -d 0 -e 6
+cp "$work/setup.jxl" "$art/sysvoid/setup.jxl"
+```
 
 ## Alternative KIWI build from repositories
 

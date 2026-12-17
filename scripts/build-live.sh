@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Recreate the Build 1 live media from the pinned Fedora KDE x86_64 ISO.
+# Recreate the Build 2 live media from the pinned Fedora KDE x86_64 ISO.
 set -euo pipefail
 umask 022
 [[ $EUID == 0 ]] || { echo "Run this script as root on a Linux filesystem." >&2; exit 1; }
@@ -10,9 +10,10 @@ sha=79703d9f3b21a4f7873f2874ec129d6511cb00a08532d8f9b36daacaa96e97a5
 printf '%s  %s\n' "$sha" "$base" | sha256sum -c -
 mkdir -m 700 "$work"
 cd "$work"
-iso=sysVoid-OS-45-KDE-Live-x86_64-Build-1.iso
+iso=sysVoid-OS-45-KDE-Live-x86_64-Build-2.iso
 xorriso -osirrox on -indev "$base" \
-    -extract /LiveOS/squashfs.img base.img -extract /boot/grub2/grub.cfg grub.orig
+    -extract /LiveOS/squashfs.img base.img -extract /boot/grub2/grub.cfg grub.orig \
+    -extract /boot/x86_64/loader/initrd initrd
 fsck.erofs --xattrs --extract="$work/root" base.img
 
 # Fedora's EROFS extraction can lose capabilities when it restores ownership.
@@ -31,6 +32,13 @@ sed -n '/^if .*KDE-Desktop-Live/,/^fi$/p' "$repo/kiwi/config.sh" > branding.sh
 test -s branding.sh
 chroot root /usr/bin/env kiwi_profiles=KDE-Desktop-Live bash -eu < branding.sh
 grep -q '^NAME="sysVoid OS"$' root/etc/os-release
+# The live initramfs runs before the root image is mounted. Append a newc
+# archive containing the same three Plymouth files as the installed system.
+(
+    cd root
+    printf '%s\n' usr/share/plymouth/themes/{bgrt/bgrt.plymouth,spinner/spinner.plymouth,spinner/watermark.png} |
+        cpio -o -H newc --owner=0:0
+) >> initrd
 mkfs.erofs -zzstd,level=6 -C65536 --workers=12 \
     --file-contexts="$work/root/etc/selinux/targeted/contexts/files/file_contexts" live.img root
 fsck.erofs --extract live.img
@@ -40,6 +48,7 @@ grep -q 'CDLABEL=sysVoid-OS-KDE-Live-45' grub.cfg
 xorriso -indev "$base" -outdev "$iso" -volid sysVoid-OS-KDE-Live-45 \
     -publisher 'sysVoid OS' -application_id sysVoid-OS-KDE_Desktop-Live-45 \
     -map live.img /LiveOS/squashfs.img -map grub.cfg /boot/grub2/grub.cfg \
+    -map initrd /boot/x86_64/loader/initrd \
     -boot_image any replay -commit -end
 implantisomd5 --force "$iso"
 checkisomd5 "$iso"

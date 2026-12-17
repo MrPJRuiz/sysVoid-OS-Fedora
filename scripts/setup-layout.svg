@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="2048" height="1160" viewBox="0 0 2048 1160">
+  <!-- Plasma Setup scales its landing screen to 120%. Keep the wordmark
+       inside that viewport and extend the background behind the wizard. -->
+  <defs>
+    <filter id="backdrop" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="15"/>
+    </filter>
+    <filter id="edge" x="-10%" y="-15%" width="120%" height="130%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+    <mask id="safeArea">
+      <rect x="233" y="155" width="1582" height="851" fill="white" filter="url(#edge)"/>
+    </mask>
+    <image id="scene" xlink:href="dawn.png" x="188" y="110" width="1672" height="941"/>
+    <g id="strip">
+      <use xlink:href="#scene" transform="translate(376 0) scale(-1 1)"/>
+      <use xlink:href="#scene"/>
+      <use xlink:href="#scene" transform="translate(3720 0) scale(-1 1)"/>
+    </g>
+  </defs>
+  <rect width="2048" height="1160" fill="#191029"/>
+  <g filter="url(#backdrop)" opacity=".8">
+    <use xlink:href="#strip" transform="translate(0 220) scale(1 -1)"/>
+    <use xlink:href="#strip"/>
+    <use xlink:href="#strip" transform="translate(0 2102) scale(1 -1)"/>
+  </g>
+  <use xlink:href="#scene" mask="url(#safeArea)"/>
+</svg>
