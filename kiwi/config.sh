@@ -32,6 +32,15 @@ if [[ "$kiwi_profiles" == *"KDE-Desktop-Live"* ]]; then
             matchpathcon -n /opt/wine-devel/lib64/wine/i386-windows/ntdll.dll |
                 grep -Fq ':textrel_shlib_t:'
             test "$(wine --version)" = wine-12.0-rc2
+            # Wine's mscoree looks here for a shared runtime on first launch.
+            mono=/usr/share/wine/mono
+            mkdir -p "$mono"
+            tar --no-same-owner -xJf wine-mono-11.3.0-x86.tar.xz -C "$mono"
+            test -s "$mono/wine-mono-11.3.0/support/winemono-support.msi"
+            for arch in x86 x86_64; do
+                test -s "$mono/wine-mono-11.3.0/bin/libmono-2.0-$arch.dll"
+            done
+            rm -- wine-mono-11.3.0-x86.tar.xz
             install -Dm644 winehq.repo /etc/yum.repos.d/winehq.repo
             rm -- "${packages[@]}" winehq.key wine.sha256 winehq.repo
         )

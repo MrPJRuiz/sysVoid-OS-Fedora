@@ -75,12 +75,23 @@ The build uses the [WineHQ Fedora 45 development packages](https://dl.winehq.org
 and Fedora's unixODBC dependencies. Both build paths verify the pinned
 [checksums](scripts/wine.sha256) and RPM signatures. The official WineHQ Fedora 45
 repository is enabled for subsequent updates. Updating the system can move
-Wine past 12.0-rc2. The first launch may offer Wine Mono for .NET apps.
+Wine past 12.0-rc2. The image includes [Wine Mono 11.3.0](https://dl.winehq.org/wine/wine-mono/11.3.0/)
+under `/usr/share/wine/mono`. Wine can initialize a new prefix offline
+without prompting to download Mono. Some apps still require Microsoft
+.NET or other components.
 The image uses Fedora's existing SELinux file type for 32-bit Wine modules
 at their WineHQ location under /opt.
 For an offline Wine build step, set `WINE_RPM_DIR` to an absolute directory
-with all five files listed in the manifest. Run `bash tests/wine.sh` in
+with all six files listed in the manifest. Run `bash tests/wine.sh` in
 a normal desktop session to check both Windows architectures.
+
+For an offline .NET test, compile `tests/WineMonoTest.cs` twice using
+`csc /platform:x86 /out:mono-x86.exe tests/WineMonoTest.cs` and
+`csc /platform:x64 /out:mono-x64.exe tests/WineMonoTest.cs`. Copy both
+executables to the test VM and run
+`bash tests/wine-mono.sh ./mono-x86.exe ./mono-x64.exe` with networking
+disabled. Both programs must report Wine Mono in a fresh Wine prefix
+without user intervention.
 
 ### Previous releases
 
