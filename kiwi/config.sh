@@ -28,7 +28,7 @@ if [[ "$kiwi_profiles" == *"KDE-Desktop-Live"* ]]; then
             rpm --define '_pkgverify_level digest' -U "${packages[@]}"
             # Match Fedora's 32-bit Wine PE file labels at WineHQ's /opt path.
             semanage fcontext -N -a -f f -t textrel_shlib_t \
-                '/opt/wine-devel/lib64/wine/i386-windows/[^/]+\.(exe|dll|acm|drv|sys)'
+                '/opt/wine-devel/lib64/wine/i386-windows/[^/]+\.(exe|dll|acm|drv|sys|ax)'
             matchpathcon -n /opt/wine-devel/lib64/wine/i386-windows/ntdll.dll |
                 grep -Fq ':textrel_shlib_t:'
             test "$(wine --version)" = wine-12.0-rc2
@@ -41,6 +41,20 @@ if [[ "$kiwi_profiles" == *"KDE-Desktop-Live"* ]]; then
                 test -s "$mono/wine-mono-11.3.0/bin/libmono-2.0-$arch.dll"
             done
             rm -- wine-mono-11.3.0-x86.tar.xz
+            # Both Wine loaders look for their own shared Gecko runtime here.
+            gecko=/usr/share/wine/gecko
+            mkdir -p "$gecko"
+            for arch in x86 x86_64; do
+                runtime=wine-gecko-2.47.4-$arch
+                tar --no-same-owner -xJf "$runtime.tar.xz" -C "$gecko"
+                test -s "$gecko/$runtime/xul.dll"
+                rm -- "$runtime.tar.xz"
+            done
+            # Gecko DLLs need the same relocations as Wine's PE modules.
+            semanage fcontext -N -a -f f -t textrel_shlib_t \
+                '/usr/share/wine/gecko/wine-gecko-2\.47\.4-x86(_64)?/[^/]+\.dll'
+            matchpathcon -n "$gecko/wine-gecko-2.47.4-x86/lgpllibs.dll" |
+                grep -Fq ':textrel_shlib_t:'
             install -Dm644 winehq.repo /etc/yum.repos.d/winehq.repo
             rm -- "${packages[@]}" winehq.key wine.sha256 winehq.repo
         )

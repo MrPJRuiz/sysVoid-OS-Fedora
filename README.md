@@ -79,10 +79,18 @@ Wine past 12.0-rc2. The image includes [Wine Mono 11.3.0](https://dl.winehq.org/
 under `/usr/share/wine/mono`. Wine can initialize a new prefix offline
 without prompting to download Mono. Some apps still require Microsoft
 .NET or other components.
+
+Both 32-bit and 64-bit [Wine Gecko 2.47.4](https://dl.winehq.org/wine/wine-gecko/2.47.4/)
+runtimes are installed under `/usr/share/wine/gecko`. Applications that use
+Wine's MSHTML engine can display embedded HTML without downloading Gecko.
+
 The image uses Fedora's existing SELinux file type for 32-bit Wine modules
-at their WineHQ location under /opt.
+under `/opt/wine-devel` and both sets of Gecko DLLs in the runtime directories.
+In a live session, a new Wine prefix can fill the temporary filesystem.
+Use a writable location with enough free space for the prefix.
+
 For an offline Wine build step, set `WINE_RPM_DIR` to an absolute directory
-with all six files listed in the manifest. Run `bash tests/wine.sh` in
+with all eight files listed in the manifest. Run `bash tests/wine.sh` in
 a normal desktop session to check both Windows architectures.
 
 For an offline .NET test, compile `tests/WineMonoTest.cs` twice using
@@ -92,6 +100,17 @@ executables to the test VM and run
 `bash tests/wine-mono.sh ./mono-x86.exe ./mono-x64.exe` with networking
 disabled. Both programs must report Wine Mono in a fresh Wine prefix
 without user intervention.
+
+To test embedded HTML, build the two Windows programs with MinGW-w64.
+Copy the executables and `tests/wine-gecko.sh` to an offline VM and run
+the last command from the desktop. Each test checks that Gecko loaded
+and decoded HTML markup and an entity into the expected text.
+
+```bash
+i686-w64-mingw32-gcc tests/WineGeckoTest.c -o gecko32.exe -lole32 -loleaut32 -luuid
+x86_64-w64-mingw32-gcc tests/WineGeckoTest.c -o gecko64.exe -lole32 -loleaut32 -luuid
+bash tests/wine-gecko.sh ./gecko32.exe ./gecko64.exe
+```
 
 ### Previous releases
 

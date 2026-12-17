@@ -16,6 +16,9 @@ if [[ -n ${WINE_RPM_DIR:-} ]]; then
 else
     curl -fsSLO --retry 3 "$url/winehq.key"
     curl -fsSLO --retry 3 https://dl.winehq.org/wine/wine-mono/11.3.0/wine-mono-11.3.0-x86.tar.xz
+    for arch in x86 x86_64; do
+        curl -fsSLO --retry 3 "https://dl.winehq.org/wine/wine-gecko/2.47.4/wine-gecko-2.47.4-$arch.tar.xz"
+    done
     for pkg in wine-devel winehq-devel; do
         curl -fsSLO --retry 3 "$url/fedora/45/x86_64/$pkg-12.0.rc2-1.1.x86_64.rpm"
     done
