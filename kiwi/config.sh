@@ -45,6 +45,8 @@ if [[ "$kiwi_profiles" == *"KDE-Desktop-Live"* ]]; then
             install -m644 x86_64.exe "$graphics/x64/probe.exe"
             install -m644 DXVK-LICENSE VKD3D-LICENSE "$graphics/"
             install -Dm755 wine-launch.py /usr/local/bin/wine
+            install -Dm755 wine-edid.py /usr/libexec/sysvoid-wine-edid
+            rm -- wine-edid.py
             install -Dm644 SpaceshipFix.cs /usr/share/sysvoid/qa/SpaceshipFix.cs
             install -Dm755 prepare-spaceship.sh /usr/share/sysvoid/qa/prepare-spaceship.sh
             rm -- SpaceshipFix.cs prepare-spaceship.sh

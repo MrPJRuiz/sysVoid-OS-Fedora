@@ -7,3 +7,4 @@ tests/*.sh text eol=lf
 scripts/winehq.repo text eol=lf
 scripts/wine.sha256 text eol=lf
 scripts/wine-launch.py text eol=lf
+scripts/wine-edid.py text eol=lf

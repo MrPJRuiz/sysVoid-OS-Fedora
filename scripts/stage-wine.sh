@@ -40,7 +40,7 @@ rpmkeys --dbpath="$keys/wine" --checksig wine*.rpm
 cp "$repo/scripts/wine.sha256" .
 cp "$repo/scripts/winehq.repo" .
 echo "e6781cff467f9a80d7544f122698127e21e291e47302e41b09ad74516e71766f  winehq.repo" | sha256sum -c -
-cp "$repo/scripts/wine-launch.py" .
+cp "$repo/scripts/wine-launch.py" "$repo/scripts/wine-edid.py" .
 cp "$repo/scripts/SpaceshipFix.cs" "$repo/scripts/prepare-spaceship.sh" .
 for arch in i686 x86_64; do
     "$arch-w64-mingw32-gcc" -Os -s "$repo/scripts/d3d-probe.c" -o "$arch.exe"

@@ -104,6 +104,14 @@ def main():
             or not PREFIX.is_absolute() or os.getenv("WINEARCH") == "win32"
             or any(name in manual.lower() for name in DXVK + PROTON)):
         os.execv(WINE, [WINE, *sys.argv[1:]])
+    # Supply missing Xwayland monitor info before Wine creates its display devices.
+    if (os.getenv("XDG_SESSION_TYPE") == "wayland" and os.getenv("WAYLAND_DISPLAY")
+            and re.fullmatch(r":\d+(?:\.\d+)?", os.getenv("DISPLAY", ""))):
+        try:
+            subprocess.run(["/usr/libexec/sysvoid-wine-edid"], timeout=3,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except (OSError, subprocess.TimeoutExpired):
+            pass  # Optional display metadata must never prevent launching a game.
     active = ()
     try:
         PREFIX.mkdir(mode=0o700, parents=True, exist_ok=True)
