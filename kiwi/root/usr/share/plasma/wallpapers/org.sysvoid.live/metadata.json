@@ -1,0 +1,10 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Id": "org.sysvoid.live",
+        "Name": "sysVoid Live",
+        "Description": "Animated sysVoid landscapes that follow daylight and weather",
+        "Icon": "sysvoid-mascot"
+    },
+    "X-KDE-ParentApp": "org.kde.plasmashell"
+}

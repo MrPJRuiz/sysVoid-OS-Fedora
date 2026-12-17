@@ -13,6 +13,35 @@ test -f /.profile && . /.profile
 #--------------------------------------
 echo "Configure image: [$kiwi_iname]-[$kiwi_profiles]..."
 
+if [[ "$kiwi_profiles" == *"KDE-Desktop-Live"* ]]; then
+    # Preserve Fedora's platform, version, repositories and package identity.
+    sed -e 's/^NAME=.*/NAME="sysVoid OS"/' \
+        -e 's/^PRETTY_NAME=.*/PRETTY_NAME="sysVoid OS 45 (KDE Plasma Desktop)"/' \
+        -e 's/^LOGO=.*/LOGO=sysvoid-mascot/' \
+        /usr/lib/os-release > /etc/os-release.sysvoid
+    mv -f /etc/os-release.sysvoid /etc/os-release
+    install -Dm644 /usr/share/pixmaps/sysvoid-mascot.svg \
+        /usr/share/icons/hicolor/scalable/apps/sysvoid-mascot.svg
+    kwriteconfig6 --file /etc/xdg/kdeglobals --group General \
+        --key accentColorFromWallpaper --type bool true
+    # Let Plasma tint Breeze surfaces as well as selections and focus rings.
+    for mode in Light Dark; do
+        scheme="/usr/share/color-schemes/sysVoid${mode}.colors"
+        cp "/usr/share/color-schemes/Breeze${mode}.colors" "$scheme"
+        sed -i '/^Name\[/d' "$scheme"
+        kwriteconfig6 --file "$scheme" --group General --key Name "sysVoid $mode"
+        kwriteconfig6 --file "$scheme" --group General --key TintFactor 0.10
+    done
+    kwriteconfig6 --file /etc/xdg/kscreenlockerrc --group Greeter \
+        --group Wallpaper --group org.kde.image --group General \
+        --key Image file:///usr/share/backgrounds/sysvoid.png
+    if [[ -d /usr/share/sddm/themes/breeze ]]; then
+        kwriteconfig6 --file /usr/share/sddm/themes/breeze/theme.conf.user \
+            --group General --key background /usr/share/backgrounds/sysvoid.png
+    fi
+    echo 'GRUB_DISTRIBUTOR="sysVoid OS"' >> /etc/default/grub
+fi
+
 #======================================
 # Set SELinux booleans
 #--------------------------------------
