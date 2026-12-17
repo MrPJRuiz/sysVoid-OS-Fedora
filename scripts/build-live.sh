@@ -43,6 +43,7 @@ chroot root rpm -q --filetriggers sysvoid-branding | grep 'transfiletriggerin'
 test -x root/usr/lib/kernel/install.d/15-sysvoid.install
 chroot root /usr/libexec/sysvoid-branding
 cmp "$repo/branding/setup-characters.png" root/usr/share/sysvoid/setup-characters.png
+grep -Fxq '    available: false' root/usr/share/plasma/packages/org.kde.plasmasetup.prepare/contents/ui/main.qml
 grep -Fq 'file:///usr/share/sysvoid/setup-characters.png' root/usr/share/plasma/packages/org.kde.plasmasetup.finished/contents/ui/main.qml
 grep -q '^NAME="sysVoid OS"$' root/etc/os-release
 bash "$repo/scripts/bundle-nvidia.sh" "$work/root" "$work"

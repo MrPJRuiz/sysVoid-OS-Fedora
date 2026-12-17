@@ -74,6 +74,15 @@ def boot():
     return version
 
 
+def skip_theme_page(text):
+    # Plasma Setup 6.8 enumerates modules by their "available" property.
+    # Its prepare page only offers Dark Theme. Leave unfamiliar modules alone.
+    if "id: darkThemeSwitch" not in text or re.search(r"^\s*available\s*:", text, re.M):
+        return text
+    return text.replace("PlasmaSetupComponents.SetupModule {",
+                        "PlasmaSetupComponents.SetupModule {\n    available: false", 1)
+
+
 def desktop(version):
     edit("/etc/xdg/kcm-about-distrorc", lambda text: text.replace(
         "LogoPath=/usr/share/pixmaps/system-logo-white.png",
@@ -82,6 +91,8 @@ def desktop(version):
         r"^Exec=/usr/libexec/plasma-setup$",
         "Exec=/usr/bin/env XDG_DATA_DIRS=/usr/share/sysvoid/setup:/usr/local/share:/usr/share /usr/libexec/plasma-setup",
         text, flags=re.M))
+    edit("/usr/share/plasma/packages/org.kde.plasmasetup.prepare/contents/ui/main.qml",
+         skip_theme_page)
     # Keep KDE's layout, translations and original artwork intact.
     if (ART / "setup-characters.png").is_file():
         edit("/usr/share/plasma/packages/org.kde.plasmasetup.finished/contents/ui/main.qml",
