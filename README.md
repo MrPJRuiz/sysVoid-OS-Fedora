@@ -6,16 +6,20 @@ Only the visual identity, wallpaper and related color settings change.
 ## Desktop
 
 The original Alpha 1 artwork lives under `kiwi/root/usr/share`. The
-Plasma wallpaper gently zooms and crossfades between scenes. With no
-location it uses local time, with dawn centered at 06:00 and sunset at
-18:00. No location request is made by default.
+Plasma wallpaper gently zooms and crossfades between scenes. Starting
+with Build 3, **sysVoid Live** automatically asks [GeoJS](https://www.geojs.io/docs/v1/endpoints/geo/)
+to estimate your location from your public IP address. It sends latitude
+and longitude rounded to two decimal places to [Open-Meteo](https://open-meteo.com/)
+for sunrise, sunset and current conditions. Both services see your public IP.
+The wallpaper checks every 30 minutes and retries failures after one minute.
+It does not save the detected coordinates.
 
-In the desktop wallpaper settings select **sysVoid Live** and enter
-approximate city latitude and longitude, for example `48.86, 2.35`.
-The wallpaper sends those coordinates rounded to two decimals to
-[Open-Meteo](https://open-meteo.com/) every 30 minutes for sunrise,
-sunset and current conditions. Clear the field to disable weather.
-When the forecast expires the wallpaper returns to local time.
+A VPN or ISP gateway can place you in another city. In wallpaper settings,
+enter approximate coordinates such as `48.86, 2.35` to bypass GeoJS or
+clear the field to restore automatic detection. Turn off **Use live weather
+and local sunrise and sunset** to stop both requests. With weather off or
+no fresh forecast, the wallpaper uses local time with dawn centered at
+06:00 and sunset at 18:00.
 
 The primary screen supplies Plasma's accent color. The sysVoid Light
 and Dark schemes are Breeze with a 10% tint. Changing the wallpaper
@@ -34,15 +38,16 @@ profiles. See [the KDE team profiles](kiwi/teams/kde.xml) for live media
 and [the desktop definition](kiwi/components/desktops/kde.xml) for packages.
 Upstream license terms are in [COPYING](kiwi/COPYING).
 
-## Build 2 for x86_64
+## Build 3 for x86_64
 
-Build 2 uses the mascot during Plymouth startup, the dawn scene for
+Build 3 retains the mascot during Plymouth startup, the dawn scene for
 Plasma Setup, and the night scene for Plasma Login. The setup wizard
 has its own wallpaper search path. The stock wallpaper collection is
-unchanged. See [Build 2 verification](releases/build-2/README.md) and
+unchanged. See [Build 3 weather tests](releases/build-3/README.md),
+[Build 2 verification](releases/build-2/README.md) and
 the [Build 1 results](releases/build-1/README.md).
 
-Build 2 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
+Build 3 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
 as its package snapshot. The build script checks the input SHA-256, extracts
 the EROFS filesystem, applies the KDE branding from this repository,
 adds a Plymouth overlay to the live initramfs, and replays the original
@@ -54,7 +59,7 @@ erofs-utils 1.9.4 with SELinux and Zstandard support, GNU cpio, xorriso, setcap 
 isomd5sum. The output directory contains the ISO and its SHA-256 file.
 
 ```bash
-sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build2
+sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build3
 ```
 
 The output hash varies with timestamps and filesystem UUIDs. Write the

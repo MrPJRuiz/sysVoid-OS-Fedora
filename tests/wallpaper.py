@@ -40,7 +40,7 @@ for code, effect in [(45, "fog"), (48, "fog"), (3, "cloudy"), (61, "rain"),
 source = (ui / "main.qml").read_text().replace("import org.kde.plasma.plasmoid", "")
 source = source.replace("WallpaperItem {", """Item {
     property color accentColor
-    property var configuration: ({Location: ""})
+    property var configuration: ({Location: "", WeatherEnabled: false})
     width: 800
     height: 450""")
 source = source.replace("file:///usr/share/", share.as_uri() + "/")
@@ -67,3 +67,53 @@ for hour, code, expected in [(0, -1, "night"), (6, -1, "dawn"), (12, 61, "day"),
     assert root.property("pending") is None
 assert len(colors) == 5
 print("Passed scene, weather, offline, image loading and accent checks.")
+
+# Exercise the real timers and callbacks without contacting either public service.
+source = source.replace("new XMLHttpRequest()", "fakeRequest()").replace(
+    'property var configuration: ({Location: "", WeatherEnabled: false})',
+    """property var configuration: ({Location: "", WeatherEnabled: true})
+    property var requests: []
+    property int delay: poll.running ? poll.interval : 0
+    function fakeRequest() {
+        return {
+            open: function(method, url) { this.url = url },
+            send: function() { requests.push(this) },
+            abort: function() { this.aborted = true },
+            reply: function(status, body) {
+                this.status = status
+                this.readyState = XMLHttpRequest.DONE
+                this.responseText = JSON.stringify(body)
+                this.onreadystatechange()
+            }
+        }
+    }""")
+mock = QQmlComponent(engine)
+mock.setData(source.encode(), component.url())
+assert mock.isReady(), mock.errors()
+desktop = mock.create()
+
+
+def verify(expression):
+    expr = QQmlExpression(engine.rootContext(), desktop, expression)
+    result, _ = expr.evaluate()
+    assert not expr.hasError(), expr.error()
+    assert result is True, expression
+
+
+QTest.qWait(1200)
+verify("requests.length === 1 && pending.url === 'https://get.geojs.io/v1/ip/geo.json'")
+verify("pending.reply(503, {}); !weather && delay === 60000")
+verify("refresh(); pending.reply(200, {latitude:'95', longitude:'1'}); !pending && delay === 60000")
+verify("refresh(); pending.reply(200, {latitude:'48.856', longitude:'2.352'}); "
+       "pending.url.startsWith('https://api.open-meteo.com/v1/forecast?latitude=48.86&longitude=2.35&')")
+verify("pending.reply(200, {current:{time:Date.now()/1000,weather_code:61},"
+       "daily:{sunrise:[1],sunset:[1e11]}}); current.rain && delay === 1800000")
+verify("configuration = {Location:'1,2', WeatherEnabled:true}; refresh(); "
+       "!weather && pending.url.includes('forecast?latitude=1.00&longitude=2.00&')")
+verify("configuration = {Location:'invalid', WeatherEnabled:true}; "
+       "!pending && !delay && requests[4].aborted")
+verify("configuration = {Location:'', WeatherEnabled:true}; refresh(); "
+       "configuration = {Location:'', WeatherEnabled:false}; "
+       "requests[5].reply(200, {latitude:10,longitude:20}); "
+       "requests[5].aborted && requests.length === 6 && !pending && !weather && !delay")
+print("Passed automatic location, retry, manual override and opt-out checks.")

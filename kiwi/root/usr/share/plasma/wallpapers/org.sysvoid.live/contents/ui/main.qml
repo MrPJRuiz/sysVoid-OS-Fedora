@@ -7,54 +7,103 @@ WallpaperItem {
     property date clock: new Date()
     property var weather: null
     property var pending: null
-    readonly property string locationQuery: Scene.coordinates(configuration?.Location || "") || ""
+    readonly property string locationQuery: !configuration?.WeatherEnabled ? ""
+        : configuration.Location.trim() ? Scene.coordinates(configuration.Location) || "" : "auto"
     readonly property var current: Scene.scene(clock, weather)
     property string displayed: ""
     readonly property bool moving: visible && width > 0 && height > 0
 
-    function refresh() {
-        if (pending) {
-            const old = pending
-            pending = null
-            old.abort()
-        }
-        if (!locationQuery) return
+    function cancelRequest() {
+        deadline.stop()
+        const old = pending
+        pending = null
+        if (old) old.abort()
+    }
+
+    function retry() {
+        poll.interval = 60000
+        poll.restart()
+    }
+
+    function fetchJson(url, accept) {
         const request = new XMLHttpRequest()
         pending = request
         request.onreadystatechange = function() {
             if (request.readyState !== XMLHttpRequest.DONE || request !== root.pending) return
+            deadline.stop()
             root.pending = null
-            if (request.status !== 200) return
-            try {
-                const result = Scene.forecast(JSON.parse(request.responseText), Date.now() / 1000)
-                if (result) root.weather = result
-            } catch (error) {
-                // Keep the last fresh forecast until it expires.
+            if (request.status === 200) {
+                try {
+                    if (accept(JSON.parse(request.responseText))) return
+                } catch (error) {
+                    // Treat malformed replies like a temporary outage.
+                }
             }
+            root.retry()
         }
-        request.open("GET", "https://api.open-meteo.com/v1/forecast?" + locationQuery
-                     + "&current=weather_code&daily=sunrise,sunset&timezone=auto&timeformat=unixtime&forecast_days=1")
+        request.open("GET", url)
+        deadline.restart()
         request.send()
     }
 
-    onLocationQueryChanged: {
-        weather = null
-        refresh()
+    function refresh() {
+        if (!locationQuery) return
+        if (locationQuery !== "auto") {
+            loadForecast(locationQuery)
+            return
+        }
+        fetchJson("https://get.geojs.io/v1/ip/geo.json", function(data) {
+            const query = Scene.coordinates(data.latitude + "," + data.longitude)
+            if (!query) return false
+            root.loadForecast(query)
+            return true
+        })
     }
-    Component.onDestruction: {
-        if (pending) pending.abort()
+
+    function loadForecast(query) {
+        fetchJson("https://api.open-meteo.com/v1/forecast?" + query
+                  + "&current=weather_code&daily=sunrise,sunset&timezone=auto&timeformat=unixtime&forecast_days=1",
+                  function(data) {
+            const result = Scene.forecast(data, Date.now() / 1000)
+            if (!result) return false
+            root.clock = new Date()
+            root.weather = result
+            console.info("sysVoid weather", root.locationQuery === "auto" ? "automatic" : "manual",
+                         "code", result.code, "scene", root.current.name, "accent", root.current.accent)
+            poll.interval = 1800000
+            poll.restart()
+            return true
+        })
+    }
+
+    onLocationQueryChanged: {
+        poll.stop()
+        cancelRequest()
+        weather = null
+        if (locationQuery) {
+            // Let Plasma finish applying all settings before contacting either service.
+            poll.interval = 1000
+            poll.start()
+        }
+    }
+    Component.onDestruction: cancelRequest()
+    Timer {
+        id: deadline
+        interval: 20000
+        onTriggered: {
+            root.cancelRequest()
+            root.retry()
+        }
+    }
+    Timer {
+        id: poll
+        onTriggered: root.refresh()
     }
     Timer {
         interval: 30000
         running: true
         repeat: true
         onTriggered: root.clock = new Date()
-    }
-    Timer {
-        interval: 1800000
-        running: !!root.locationQuery
-        repeat: true
-        onTriggered: root.refresh()
     }
 
     Rectangle {

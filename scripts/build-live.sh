@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Recreate the Build 2 live media from the pinned Fedora KDE x86_64 ISO.
+# Recreate the Build 3 live media from the pinned Fedora KDE x86_64 ISO.
 set -euo pipefail
 umask 022
 [[ $EUID == 0 ]] || { echo "Run this script as root on a Linux filesystem." >&2; exit 1; }
@@ -10,7 +10,7 @@ sha=79703d9f3b21a4f7873f2874ec129d6511cb00a08532d8f9b36daacaa96e97a5
 printf '%s  %s\n' "$sha" "$base" | sha256sum -c -
 mkdir -m 700 "$work"
 cd "$work"
-iso=sysVoid-OS-45-KDE-Live-x86_64-Build-2.iso
+iso=sysVoid-OS-45-KDE-Live-x86_64-Build-3.iso
 xorriso -osirrox on -indev "$base" \
     -extract /LiveOS/squashfs.img base.img -extract /boot/grub2/grub.cfg grub.orig \
     -extract /boot/x86_64/loader/initrd initrd

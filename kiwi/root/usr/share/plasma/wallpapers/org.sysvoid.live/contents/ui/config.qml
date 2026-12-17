@@ -8,6 +8,7 @@ Kirigami.FormLayout {
     twinFormLayouts: parentLayout
     property alias formLayout: form
     property alias cfg_Location: location.text
+    property alias cfg_WeatherEnabled: weather.checked
 
     Rectangle {
         implicitWidth: 190
@@ -20,19 +21,30 @@ Kirigami.FormLayout {
             source: "file:///usr/share/sysvoid/wordmark.svg"
         }
     }
+    QQC.CheckBox {
+        id: weather
+        text: "Use live weather and local sunrise and sunset"
+    }
     QQC.TextField {
         id: location
+        enabled: weather.checked
         Kirigami.FormData.label: "Weather location"
-        placeholderText: "Latitude, longitude"
+        placeholderText: "Automatic (public IP)"
         selectByMouse: true
     }
     QQC.Label {
-        text: location.text.trim() && !Scene.coordinates(location.text)
-            ? "Enter decimal coordinates, for example 48.86, 2.35."
-            : "Leave blank for local time only. Use approximate city coordinates."
+        text: !weather.checked ? "Local clock only. No weather or location requests."
+            : !location.text.trim() ? "GeoJS estimates your location from your public IP. A VPN can change the result."
+            : !Scene.coordinates(location.text) ? "Invalid location. Enter latitude, longitude (for example 48.86, 2.35)."
+            : "Using manual coordinates. Clear the field for automatic detection."
     }
     QQC.Label {
-        text: "Weather data by <a href='https://open-meteo.com/'>Open-Meteo</a>. Coordinates are sent every 30 minutes."
+        visible: weather.checked
+        text: "Approximate coordinates are sent to <a href='https://open-meteo.com/'>Open-Meteo</a> every 30 minutes."
         onLinkActivated: link => Qt.openUrlExternally(link)
+    }
+    QQC.Label {
+        visible: weather.checked && !location.text.trim()
+        text: "To override, enter latitude, longitude (for example 48.86, 2.35)."
     }
 }
