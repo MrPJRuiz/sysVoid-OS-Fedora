@@ -80,7 +80,25 @@ def setup():
     return names
 
 
+def disable_overlays():
+    # Apply before vulkaninfo, wineboot and both device probes. MangoHud's
+    # NVIDIA worker can outlive a short probe and crash during teardown.
+    for key in ("MANGOHUD", "DXVK_HUD", "VKD3D_HUD", "VK_LAYER_MESA_OVERLAY_CONFIG"):
+        os.environ.pop(key, None)
+    os.environ["DISABLE_MANGOHUD"] = "1"
+    for key in ("VK_INSTANCE_LAYERS", "VK_LOADER_LAYERS_ENABLE"):
+        separator = ":" if key == "VK_INSTANCE_LAYERS" else ","
+        if key in os.environ:
+            layers = [s for s in os.environ[key].split(separator)
+                      if s and "mangohud" not in s.lower() and "mesa_overlay" not in s.lower()]
+            if layers:
+                os.environ[key] = separator.join(layers)
+            else:
+                del os.environ[key]
+
+
 def main():
+    disable_overlays()
     manual = os.getenv("WINEDLLOVERRIDES", "")
     if (len(sys.argv) < 2 or sys.argv[1].startswith("-") or os.geteuid() == 0
             or not PREFIX.is_absolute() or os.getenv("WINEARCH") == "win32"
@@ -97,6 +115,10 @@ def main():
     overrides = [manual] if manual else []
     if active:
         overrides.append(",".join(active) + "=n,b")
+        if ((PREFIX / ".sysvoid-ngx").is_file() and Path("/sys/module/nvidia").exists()
+                and "nvapi" not in manual.lower() and "nvngx" not in manual.lower()):
+            overrides.append("nvapi64,nvapi,nvngx,_nvngx=n")
+            os.environ.setdefault("DXVK_CONFIG", "dxgi.hideNvidiaGpu = False;dxgi.enableNVAPI = True")
     # A builtin override also works when a previously capable GPU disappears.
     for group in (DXVK, PROTON):
         if group[0] not in active and any(

@@ -38,6 +38,20 @@ class RendererTest(unittest.TestCase):
             with patch("subprocess.run", return_value=CompletedProcess([], 0, output)):
                 self.assertEqual(renderer.hardware(), expected)
 
+    def test_overlay_isolation(self):
+        env = dict(MANGOHUD="1", DXVK_HUD="fps", VKD3D_HUD="full",
+                   VK_INSTANCE_LAYERS="VK_LAYER_MANGOHUD_overlay_x86_64:other",
+                   VK_LOADER_LAYERS_ENABLE="VK_LAYER_MESA_overlay")
+        with patch.dict(renderer.os.environ, env, clear=True):
+            renderer.disable_overlays()
+            with patch("subprocess.run", return_value=CompletedProcess([], 0)) as run:
+                self.assertTrue(renderer.probe("12"))
+                for actual in (renderer.os.environ, run.call_args.kwargs["env"]):
+                    self.assertEqual(actual["DISABLE_MANGOHUD"], "1")
+                    self.assertEqual(actual["VK_INSTANCE_LAYERS"], "other")
+                    for key in env.keys() - {"VK_INSTANCE_LAYERS"}:
+                        self.assertNotIn(key, actual)
+
     def test_failed_d3d11(self):
         with patch.object(renderer, "hardware", return_value=True), patch.object(renderer, "probe", return_value=False):
             self.assertFalse(renderer.setup())

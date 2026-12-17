@@ -45,6 +45,9 @@ if [[ "$kiwi_profiles" == *"KDE-Desktop-Live"* ]]; then
             install -m644 x86_64.exe "$graphics/x64/probe.exe"
             install -m644 DXVK-LICENSE VKD3D-LICENSE "$graphics/"
             install -Dm755 wine-launch.py /usr/local/bin/wine
+            install -Dm644 SpaceshipFix.cs /usr/share/sysvoid/qa/SpaceshipFix.cs
+            install -Dm755 prepare-spaceship.sh /usr/share/sysvoid/qa/prepare-spaceship.sh
+            rm -- SpaceshipFix.cs prepare-spaceship.sh
             semanage fcontext -N -a -f f -t textrel_shlib_t '/usr/share/sysvoid/d3d/x(32|64)/[^/]+\.dll'
             rm -- i686.exe x86_64.exe DXVK-LICENSE VKD3D-LICENSE wine-launch.py \
                 dxvk-3.2.1.tar.gz vkd3d-proton-3.2.tar.zst

@@ -1,10 +1,10 @@
 # sysVoid-OS-Fedora
 sysVoid OS starts from Fedora KDE Plasma Desktop 45. The KDE live image
-keeps Fedora's desktop layout and default graphics stack. Build 7 includes
+keeps Fedora's desktop layout and default graphics stack. Build 8 includes
 the sysVoid character pair on the final setup screen and an optional
 offline NVIDIA driver bundle for installed systems.
 
-[Download Alpha 2 (Build 7)](https://github.com/MrPJRuiz/sysVoid-OS-Fedora/releases/tag/v0.1.0-alpha.2) · [Checksums for the three ISO parts](releases/build-7/parts.sha256)
+[Download Alpha 3 (Build 8)](https://github.com/MrPJRuiz/sysVoid-OS-Fedora/releases/tag/v0.1.0-alpha.3) · [Join and verify the ISO](releases/build-8/README.md#download-and-verify) · [Features and benchmarks](https://www.sysvoid.com/sysvoid-os-features-benchmarks/)
 
 ## Desktop
 
@@ -145,7 +145,26 @@ run `bash tests/direct3d.sh`. The script uses a separate Wine prefix,
 checks both architectures and simulates Vulkan loss in the same prefix.
 It retains the test prefix and logs under the printed directory.
 
+### CUDA, PhysX and DLSS
+
+Once the NVIDIA driver is loaded, open **sysVoid NVIDIA Setup** from
+Plasma. CUDA and PhysX download directly from NVIDIA over HTTPS and
+the installers check the SHA-256 hashes before use. Both require internet.
+
+- **Install CUDA runtime** adds Linux x86_64 libcudart 13.5.76 under
+  `/usr/local/cuda-13.5` and updates the system library cache. It requires
+  administrator authorization. The compiler and development tools are separate.
+- **Install PhysX for Wine** opens NVIDIA's 9.26.0703 installer in the
+  current user's Wine prefix (normally `~/.wine`). Review the terms there.
+  A game in a different prefix needs its own installation.
+- **Enable DLSS support in Wine** connects DXVK-NVAPI and the NVIDIA
+  driver's NGX libraries to that prefix. Close Wine programs first. Start
+  supported games with the sysVoid Wine launcher and select DLSS in the
+  game. Games control which quality modes they expose.
+
 ### Previous releases
+
+[Alpha 2 (Build 7)](https://github.com/MrPJRuiz/sysVoid-OS-Fedora/releases/tag/v0.1.0-alpha.2) · [Checksums](releases/build-7/parts.sha256)
 
 See the [Build 7 test notes](releases/build-7/README.md) or the
 [Build 6 release and checksums](releases/build-6/README.md).

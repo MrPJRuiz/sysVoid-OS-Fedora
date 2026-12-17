@@ -81,7 +81,32 @@ class Setup(QDialog):
                       "The NVIDIA driver did not start. You can keep using this desktop. "
                       "Retry to check the driver and get a new enrollment PIN if needed.", "Retry")
         elif mode == "active":
-            self.page("NVIDIA driver loaded", "No setup is needed.", "")
+            self.page("NVIDIA driver loaded",
+                      "Optional downloads from NVIDIA. CUDA installs the runtime for Linux. "
+                      "PhysX opens the Windows installer for your Wine profile. "
+                      "Review NVIDIA’s terms before installing. DLSS support uses the installed driver "
+                      "and DXVK-NVAPI. Choose the quality mode inside supported games.", "")
+            self.runtime_buttons = []
+            for label, name in (("Install CUDA runtime", "cuda-runtime"), ("Install PhysX for Wine", "physx"),
+                                ("Enable DLSS support in Wine", "enable-dlss")):
+                btn = QPushButton(label)
+                btn.clicked.connect(lambda checked=False, key=name: self.install_runtime(key))
+                self.runtime_buttons.append(btn)
+                layout.insertWidget(layout.count() - 1, btn)
+
+    def install_runtime(self, name):
+        if self.job.state() != QProcess.NotRunning:
+            return
+        self.runtime_name = {"cuda-runtime": "CUDA", "physx": "PhysX", "enable-dlss": "DLSS"}[name]
+        for button in self.runtime_buttons:
+            button.setEnabled(False)
+        self.page("Installing " + self.runtime_name, "Keep this window open and follow the installer prompts.",
+                  "", busy=True)
+        path = "/usr/libexec/sysvoid-" + name
+        if name == "cuda-runtime":
+            self.job.start("/usr/bin/pkexec", [path])
+        else:
+            self.job.start(path, [])
 
     def page(self, title, body, button, pin=False, busy=False):
         self.title.setText("<h2>" + title + "</h2>")
@@ -118,6 +143,13 @@ class Setup(QDialog):
             self.finished_job(1)
 
     def finished_job(self, code, *args):
+        if hasattr(self, "runtime_buttons"):
+            for button in self.runtime_buttons:
+                button.setEnabled(True)
+            self.page("NVIDIA driver loaded", self.runtime_name + (
+                " setup did not finish. Check your connection and try again." if code else
+                " setup completed."), "")
+            return
         result = bytes(self.job.readAllStandardOutput()).decode(errors="replace").strip()
         if code or not re.fullmatch(r"ready|pending|pin [0-9]{8}", result):
             self.page("Setup did not finish",

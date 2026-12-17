@@ -1,0 +1,10 @@
+test,title,resolution,api,dlss_mode,fps,best_fps,worst_fps,score,load_seconds,avg_gpu_pct,peak_gpu_pct,avg_board_w,peak_board_w,avg_temp_c,peak_temp_c,avg_vram_mib,peak_vram_mib,avg_clock_mhz,peak_clock_mhz
+dl11-1080,Unity Spaceship,1920x1080,DX11,Performance,184.8,421.3,69.8,,,59.79,98.0,244.12,300.2,68.21,71.81,2739.09,2970.0,1920.58,1935.0
+dl12-1080,Unity Spaceship,1920x1080,DX12,Performance,194.7,383.3,94.1,,,59.27,94.0,232.61,282.13,66.72,69.94,3049.13,3337.0,1934.71,1935.0
+ffdl1080,Final Fantasy XIV Evercold,1920x1080,DX11,Balanced,75.204361,,,13424,6.878,39.26,99.0,208.82,364.28,64.73,73.12,4449.36,4691.0,1809.32,1950.0
+dl11-1440,Unity Spaceship,2560x1440,DX11,Performance,186.8,333.6,93.5,,,73.09,98.0,301.31,355.63,73.41,77.78,3329.73,3787.0,1911.59,1935.0
+dl12-1440,Unity Spaceship,2560x1440,DX12,Performance,186.4,343.6,96.7,,,69.44,96.0,281.97,345.31,71.62,76.09,3708.33,4008.0,1916.49,1935.0
+ffdl1440,Final Fantasy XIV Evercold,2560x1440,DX11,Balanced,74.877388,,,13375,6.728,51.37,100.0,261.46,368.41,69.06,76.34,4699.86,5131.0,1872.26,1950.0
+dl11-2160,Unity Spaceship,3840x2160,DX11,Performance,134.7,192.9,77.8,,,81.06,99.0,331.9,365.15,73.82,78.69,4446.82,4769.0,1871.61,1965.0
+dl12-2160,Unity Spaceship,3840x2160,DX12,Performance,129.1,205.1,71.1,,,71.37,99.0,311.8,364.31,74.17,79.81,4855.28,5264.0,1827.23,1935.0
+ffdl2160,Final Fantasy XIV Evercold,3840x2160,DX11,Balanced,63.733517,,,11482,7.163,76.11,100.0,330.24,370.38,75.91,79.41,5620.19,5919.0,1839.65,1935.0

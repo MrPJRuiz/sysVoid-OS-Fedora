@@ -30,6 +30,7 @@ tar -C "$repo/kiwi/root" --owner=0 --group=0 --mode='u=rwX,go=rX' -cf - usr |
     tar -C root --no-overwrite-dir -xf -
 find "$repo/kiwi/root/usr" -type f -printf '%P\0' |
     while IFS= read -r -d '' file; do chmod 0644 "root/usr/$file"; done
+bash "$repo/scripts/update-graphics.sh" "$work/root"
 bash "$repo/scripts/stage-wine.sh" "$work/root"
 sed -n '/^if .*KDE-Desktop-Live/,/^fi$/p' "$repo/kiwi/config.sh" > branding.sh
 test -s branding.sh

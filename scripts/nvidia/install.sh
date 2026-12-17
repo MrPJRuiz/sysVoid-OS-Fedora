@@ -6,6 +6,16 @@ bash install-fixes.sh "$root"
 exe() { install -Dm755 "$1" "$root/usr/libexec/sysvoid-$2"; }
 exe prepare.py nvidia-prepare
 exe setup.py nvidia-setup
+exe cuda-runtime.sh cuda-runtime
+exe physx.sh physx
+exe enable-dlss.sh enable-dlss
+nvapi=$(mktemp -d)
+trap 'rm -rf -- "$nvapi"' EXIT
+curl --retry 3 -fsSL https://github.com/jp7677/dxvk-nvapi/releases/download/v0.9.3/dxvk-nvapi-v0.9.3.tar.gz -o "$nvapi/nvapi.tar.gz"
+echo "284033c38e463ba31d40466d650d0c411df6f64bbf8ed3d19c9ca0cadf31dfd3  $nvapi/nvapi.tar.gz" | sha256sum -c -
+tar -xf "$nvapi/nvapi.tar.gz" -C "$nvapi" ./x64/nvapi64.dll ./x32/nvapi.dll ./LICENSE
+install -Dm644 "$nvapi/LICENSE" "$root/usr/share/sysvoid/d3d/NVAPI-LICENSE"
+install -m644 "$nvapi"/x{32,64}/nvapi*.dll "$root/usr/share/sysvoid/d3d/"
 exe choice.sh graphics-choice
 exe recover.sh nouveau
 install -Dm644 GraphicsChoice.qml "$root/usr/share/sysvoid/GraphicsChoice.qml"
