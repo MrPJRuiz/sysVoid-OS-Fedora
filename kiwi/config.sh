@@ -111,6 +111,10 @@ if [[ "$kiwi_profiles" == *"KDE-Desktop-Live"* ]]; then
     kwriteconfig6 --file /etc/xdg/kdeglobals --group General \
         --key accentColorFromWallpaper --type bool true
     kwriteconfig6 --file /etc/xdg/kdeglobals --group KDE --key AnimationDurationFactor 0.5
+    # Keep the software catalog in Discover. Users can re-enable Software
+    # Center in Plasma Search to include uninstalled apps in launcher queries.
+    kwriteconfig6 --file /etc/xdg/krunnerrc --group Plugins \
+        --key krunner_appstreamEnabled --type bool false
     # Let Plasma tint Breeze surfaces as well as selections and focus rings.
     for mode in Light Dark; do
         scheme="/usr/share/color-schemes/sysVoid${mode}.colors"
