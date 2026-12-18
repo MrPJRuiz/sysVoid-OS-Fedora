@@ -176,6 +176,60 @@ class RendererTest(unittest.TestCase):
             self.assertEqual(foreign.read_text(), "custom")
             self.assertFalse((self.system / "dxgi.dll").is_symlink())
 
+    def test_auto_dlss(self):
+        devices = [("Intel", False), ("GeForce RTX 3090", True)]
+        with patch.object(renderer, "NGX", renderer.ROOT), \
+                patch.object(Path, "is_dir", return_value=True), \
+                patch.dict("os.environ", {}, clear=True), patch("subprocess.run") as helper:
+            libs = ["nvapi.dll", "nvapi64.dll", "nvngx.dll", "_nvngx.dll"]
+            self.assertFalse(renderer.dlss_ready(devices, ""))
+            for name in libs:
+                (renderer.ROOT / name).write_text("driver")
+            for excluded in ([], [("AMD", False)], [("RTX", False)], [("GTX 1080", True)]):
+                self.assertFalse(renderer.dlss_ready(excluded, ""))
+            for key, value in (("SYSVOID_WINE_DLSS", "off"), ("DXVK_FILTER_DEVICE_NAME", "Intel"),
+                               ("VKD3D_FILTER_DEVICE_NAME", "Intel")):
+                with patch.dict("os.environ", {key: value}):
+                    self.assertFalse(renderer.dlss_ready(devices, ""))
+            self.assertFalse(renderer.dlss_ready(devices, "nvapi64=b"))
+            foreign = self.system / "nvngx.dll"
+            foreign.write_text("custom")
+            self.assertFalse(renderer.dlss_ready(devices, ""))
+            self.assertEqual(foreign.read_text(), "custom")
+            foreign.unlink()
+            helper.assert_not_called()
+            helper.side_effect = TimeoutExpired("helper", 30)
+            self.assertFalse(renderer.dlss_ready(devices, ""))
+            helper.reset_mock()
+
+            def install(*args, **kwargs):
+                self.assertEqual(kwargs["env"]["WINEPREFIX"], str(renderer.PREFIX))
+                for name in libs:
+                    folder = self.system.parent / "syswow64" if name == "nvapi.dll" else self.system
+                    (folder / name).symlink_to(renderer.ROOT / name)
+                (renderer.PREFIX / ".sysvoid-ngx").touch()
+
+            helper.side_effect = install
+            self.assertTrue(renderer.dlss_ready(devices, "winemenubuilder.exe=d"))
+            self.assertTrue(renderer.dlss_ready(devices, ""))
+            helper.assert_called_once()
+
+    def test_dlss_launch_preserves_prefix_settings(self):
+        with patch.object(renderer, "hardware", return_value=[("RTX 3090", True)]), \
+                patch.object(renderer, "setup", return_value=renderer.DXVK), \
+                patch.object(renderer, "dlss_ready", return_value=True) as ready, \
+                patch("os.geteuid", return_value=1000), patch("os.execv"), \
+                patch("sys.argv", ["wine", "launcher.exe"]), \
+                patch.dict("os.environ", {"WINEDLLOVERRIDES": "winemenubuilder.exe=d"}, clear=True):
+            renderer.main()
+            ready.assert_called_once()
+            env = renderer.os.environ
+            self.assertIn("winemenubuilder.exe=d;", env["WINEDLLOVERRIDES"])
+            self.assertIn("nvapi64,nvapi,nvngx,_nvngx=n", env["WINEDLLOVERRIDES"])
+            self.assertIn("dxgi.hideNvidiaGpu = False", env["DXVK_CONFIG"])
+            self.assertIn("dxgi.enableNVAPI = True", env["DXVK_CONFIG"])
+            self.assertEqual(env["DISABLE_MANGOHUD"], "1")
+
     def test_hidden_nvidia_adapter_does_not_force_nvapi(self):
         (renderer.PREFIX / ".sysvoid-ngx").touch()
         with patch.object(renderer, "hardware", return_value=[("AMD", False)]), \

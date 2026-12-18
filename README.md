@@ -60,6 +60,11 @@ Applications** to run an updater in the same environment, change gaming
 mode or use Wine's uninstaller. Uninstalling leaves the environment and
 its saved data intact.
 
+Starting with the Build 11 development launcher, menu entries use the
+embedded EXE preview from KDE or the icon specified by a Windows shortcut.
+Files without usable artwork get a generic Windows executable icon.
+In Dolphin, enable previews to see embedded icons on the EXE files.
+
 The Wine wrapper also recognizes common Unreal shipping binaries, Unity
 player layouts, FFXIV and the two NVIDIA test programs. For other games
 use `sysvoid-game PROGRAM [arguments]` or the Steam launch option
@@ -250,10 +255,15 @@ the installers check the SHA-256 hashes before use. Both require internet.
 - **Install PhysX for Wine** opens NVIDIA's 9.26.0703 installer in the
   current user's Wine prefix (normally `~/.wine`). Review the terms there.
   A game in a different prefix needs its own installation.
-- **Enable DLSS support in Wine** connects DXVK-NVAPI and the NVIDIA
-  driver's NGX libraries to that prefix. Close Wine programs first. Start
-  supported games with the sysVoid Wine launcher and select DLSS in the
-  game. Games control which quality modes they expose.
+- **DLSS in Wine** is automatic starting with the Build 11 development
+  launcher. When DXVK is active and a compatible RTX GPU is visible through
+  the NVIDIA driver, sysVoid connects DXVK-NVAPI and NGX to each new or
+  existing Wine prefix on launch. This includes games opened from Dolphin.
+  Close and reopen an already running launcher to refresh GPU detection.
+  Select DLSS in the game. Each title controls its own presets.
+  Custom DLLs and explicit overrides take priority. Set
+  `SYSVOID_WINE_DLSS=off` to skip the automatic integration for one launch.
+  Alpha 5 still requires **Enable DLSS support in Wine** for each prefix.
 
 ### Previous releases
 

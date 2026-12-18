@@ -173,6 +173,41 @@ def setup(devices=None):
     return names
 
 
+NGX = Path("/usr/lib64/nvidia/wine")
+
+
+def dlss_ready(devices, manual):
+    """Provision NGX once per prefix, without forcing a GPU or a quality mode."""
+    if (os.getenv("SYSVOID_WINE_DLSS") == "off" or "nvapi" in manual.lower()
+            or "nvngx" in manual.lower() or not Path("/sys/module/nvidia").is_dir()):
+        return False
+    filters = [os.getenv(k, "") for k in ("DXVK_FILTER_DEVICE_NAME", "VKD3D_FILTER_DEVICE_NAME")]
+    visible = [name for name, nv in devices if nv and all(f in name for f in filters)]
+    marker = PREFIX / ".sysvoid-ngx"
+    if not visible or (not marker.is_file() and not any("RTX" in n.upper() for n in visible)):
+        return False
+    try:
+        missing = False
+        for src in (ROOT / "nvapi.dll", ROOT / "nvapi64.dll", NGX / "nvngx.dll", NGX / "_nvngx.dll"):
+            dest = PREFIX / "drive_c/windows" / ("syswow64" if src.name == "nvapi.dll" else "system32") / src.name
+            if not src.is_file() or not src.stat().st_size:
+                return False
+            if dest.is_symlink() or dest.exists():
+                if not dest.samefile(src) and not filecmp.cmp(src, dest, shallow=False):
+                    return False
+            else:
+                missing = True
+        if missing or not marker.is_file():
+            # The existing helper takes the prefix lock itself. Run after setup releases it.
+            subprocess.run(["/usr/libexec/sysvoid-enable-dlss"], check=True, timeout=30,
+                           env=dict(os.environ, WINEPREFIX=str(PREFIX), WINEDEBUG="-all"),
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return marker.is_file()
+    except (OSError, subprocess.SubprocessError) as error:
+        print("sysVoid Wine DLSS setup skipped:", error, file=sys.stderr)
+        return False
+
+
 def disable_overlays():
     # Apply before vulkaninfo, wineboot and both device probes. MangoHud's
     # NVIDIA worker can outlive a short probe and crash during teardown.
@@ -232,9 +267,7 @@ def main():
     overrides = [manual] if manual else []
     if active:
         overrides.append(",".join(active) + "=n,b")
-        if ((PREFIX / ".sysvoid-ngx").is_file() and any(nv for _, nv in devices)
-                and Path("/sys/module/nvidia").exists()
-                and "nvapi" not in manual.lower() and "nvngx" not in manual.lower()):
+        if dlss_ready(devices, manual):
             overrides.append("nvapi64,nvapi,nvngx,_nvngx=n")
             os.environ.setdefault("DXVK_CONFIG", "dxgi.hideNvidiaGpu = False;dxgi.enableNVAPI = True")
     # A builtin override also works when a previously capable GPU disappears.

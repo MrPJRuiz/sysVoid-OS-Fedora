@@ -78,7 +78,28 @@ class Desktop(unittest.TestCase):
             api.ReleaseProfile.assert_called_once_with(42, timeout=2)
         self.assertEqual(os.environ["DISABLE_MANGOHUD"], "1")
 
-    def test_shortcuts(self):
+    def test_exe_icon(self):
+        app = script("windows")
+        exe = self.home / "Example #1.exe"
+        exe.touch()
+        key = app["digest"](exe)
+        folder = app["ROOT"] / key
+        folder.mkdir(parents=True)
+        meta = dict(installer=False, game=True, source=str(exe))
+
+        def preview(cmd, **kwargs):
+            self.assertEqual(cmd, ["/usr/bin/kioclient", "cat", "thumbnail:" + exe.as_uri()[5:]])
+            kwargs["stdout"].write(b"\x89PNG\r\n\x1a\n")
+
+        with patch("subprocess.run", side_effect=preview) as render:
+            app["publish"](key, meta)
+            app["publish"](key, meta)
+            render.assert_called_once()
+        text = next(app["MENU"].glob("*.desktop")).read_text()
+        self.assertIn(f"Icon={folder}/portable.png\n", text)
+
+    @patch("subprocess.run", side_effect=OSError)
+    def test_shortcuts(self, render):
         app = script("windows")
         key = app["digest"]("installer")
         target = app["ROOT"] / key / "prefix/drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs"
@@ -90,6 +111,8 @@ class Desktop(unittest.TestCase):
         text = next(app["MENU"].glob("*.desktop")).read_text()
         self.assertEqual(text.count("\nExec="), 1)
         self.assertIn("Categories=Game;", text)
+        self.assertIn("Icon=application-x-ms-dos-executable\n", text)
+        self.assertEqual(render.call_args.args[0][1:4], ["winemenubuilder.exe", "-t", str(link)])
         link.unlink()
         app["publish"](key, meta)
         self.assertFalse(list(app["MENU"].glob("*.desktop")))

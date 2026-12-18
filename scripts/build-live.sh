@@ -70,6 +70,9 @@ test -s root/usr/share/plasma/wallpapers/org.sysvoid.live/contents/ui/Clouds.qml
 bash "$repo/scripts/bundle-nvidia.sh" "$work/root" "$work"
 bash "$repo/scripts/desktop-install.sh" "$work/root"
 test -s root/usr/lib/udev/rules.d/60-steam-input.rules
+test -x root/usr/bin/kioclient
+test -s root/usr/lib64/qt6/plugins/kf6/thumbcreator/windowsexethumbnail.so
+test -s root/opt/wine-devel/lib64/wine/x86_64-windows/winemenubuilder.exe
 test -s root/usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_gamecontroller.so
 test -x root/etc/NetworkManager/dispatcher.d/04-iscsi
 for module in joydev xpad hid-playstation hid-nintendo hid-sony hid-microsoft hid-steam uinput; do

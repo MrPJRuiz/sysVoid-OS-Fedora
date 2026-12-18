@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 DATA = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share")
 ROOT = DATA / "sysvoid/windows"
@@ -36,6 +37,33 @@ def load(key):
     return json.loads((ROOT / key / "app.json").read_text())
 
 
+def shortcut_icon(folder, item, path):
+    """Keep a persistent copy of KDE's EXE preview or Wine's Shell Link icon."""
+    target = folder / (item + ".png")
+    try:
+        if not target.is_file() or target.stat().st_mtime_ns < path.stat().st_mtime_ns:
+            with tempfile.TemporaryDirectory(dir=folder) as tmp:
+                png = Path(tmp) / "icon.png"
+                if path.suffix.lower() == ".lnk":
+                    env = dict(os.environ, WINEPREFIX=str(folder / "prefix"),
+                               WINEDEBUG="-all", WINEDLLOVERRIDES="winemenubuilder.exe=b")
+                    subprocess.run(["/usr/bin/wine", "winemenubuilder.exe", "-t", str(path), str(png)],
+                                   env=env, cwd=tmp, timeout=15, check=True,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                elif path.suffix.lower() == ".exe":
+                    with png.open("wb") as output:
+                        subprocess.run(["/usr/bin/kioclient", "cat", "thumbnail:" + path.as_uri()[5:]],
+                                       stdout=output, stderr=subprocess.DEVNULL, timeout=10, check=True)
+                with png.open("rb") as image:
+                    if image.read(8) == b"\x89PNG\r\n\x1a\n":
+                        png.replace(target)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass  # An unavailable preview must never prevent publishing a launcher.
+    if target.is_file() and not any(c in str(target) for c in "\r\n"):
+        return str(target).replace("\\", "\\\\")
+    return "application-x-ms-dos-executable"
+
+
 def publish(key, meta):
     folder = ROOT / key
     prefix = folder / "prefix"
@@ -56,8 +84,9 @@ def publish(key, meta):
     MENU.mkdir(parents=True, exist_ok=True)
     for item, path in links.items():
         category = "Game" if meta["game"] else "Utility"
+        icon = shortcut_icon(folder, item, Path(path))
         (MENU / f"sysvoid-{key}-{item}.desktop").write_text(
-            "[Desktop Entry]\nType=Application\nIcon=wine\n"
+            f"[Desktop Entry]\nType=Application\nIcon={icon}\n"
             f"Name={label(Path(path).stem)} (Windows)\nCategories={category};\n"
             f"Exec=/usr/bin/sysvoid-windows --launch {key} {item}\n")
     for old in MENU.glob(f"sysvoid-{key}-*.desktop"):
