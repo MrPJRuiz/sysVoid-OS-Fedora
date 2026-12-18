@@ -1,0 +1,82 @@
+"""Hardware-independent launch, power, shortcut and recovery tests."""
+import os
+from pathlib import Path
+import runpy
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch, Mock
+
+ROOT = Path(__file__).resolve().parents[1] / "scripts"
+
+
+def script(name):
+    return runpy.run_path(str(ROOT / (name + ".py")))["main"].__globals__
+
+
+class Desktop(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        env = patch.dict(os.environ, HOME=tmp.name, USER="tester",
+                         XDG_DATA_HOME=tmp.name, XDG_CACHE_HOME=tmp.name)
+        env.start()
+        self.addCleanup(env.stop)
+        for name in ("SYSVOID_GAME_MODE", "SYSVOID_GAME_ACTIVE", "SYSVOID_GAME_BACKEND"):
+            os.environ.pop(name, None)
+
+    def test_game_detection(self):
+        game = script("wine-launch")["game_target"]
+        for name in ("IntroSample.exe", "RTxPt.exe", "Demo-Win64-Shipping.exe", "ffxiv_dx11.exe"):
+            self.assertTrue(game([name]))
+        for name in ("notepad.exe", "install.exe", "msiexec", "update.bat"):
+            self.assertFalse(game([name]))
+        os.environ["SYSVOID_GAME_MODE"] = "off"
+        self.assertFalse(game(["Rtxpt.exe"]))
+
+    def test_battery(self):
+        gaming = script("gaming")
+        power = self.home / "BAT0"
+        power.mkdir()
+        (power / "type").write_text("Battery")
+        (power / "status").write_text("Discharging")
+        with patch.object(Path, "glob", return_value=[power]):
+            self.assertFalse(gaming["eligible"]())
+
+    def test_game_exit(self):
+        gaming = script("gaming")
+        api = Mock()
+        gaming.update(hold=lambda: (api, 42), eligible=lambda: True)
+        with patch("os.geteuid", return_value=1000), patch("subprocess.call", return_value=7) as call:
+            self.assertEqual(gaming["main"](["/bin/false"]), 7)
+            call.assert_called_once()
+            api.ReleaseProfile.assert_called_once_with(42, timeout=2)
+        self.assertEqual(os.environ["DISABLE_MANGOHUD"], "1")
+
+    def test_shortcuts(self):
+        app = script("windows")
+        key = app["digest"]("installer")
+        target = app["ROOT"] / key / "prefix/drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs"
+        target.mkdir(parents=True)
+        link = target / "test\nExec=bad.lnk"
+        link.touch()
+        meta = dict(installer=True, game=True)
+        app["publish"](key, meta)
+        text = next(app["MENU"].glob("*.desktop")).read_text()
+        self.assertEqual(text.count("\nExec="), 1)
+        self.assertIn("Categories=Game;", text)
+        link.unlink()
+        app["publish"](key, meta)
+        self.assertFalse(list(app["MENU"].glob("*.desktop")))
+        with self.assertRaises(ValueError):
+            app["load"]("../../untrusted")
+
+    def test_skip_other_filesystems(self):
+        recovery = script("recovery")
+        recovery.update(field=lambda *args: "ext4", run=Mock())
+        with patch("os.getuid", return_value=0):
+            recovery["main"]("update")
+            recovery["run"].assert_not_called()
+
+
+unittest.main()

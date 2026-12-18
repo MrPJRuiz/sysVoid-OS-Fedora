@@ -1,0 +1,4 @@
+[Default Applications]
+application/vnd.microsoft.portable-executable=sysvoid-windows.desktop;
+application/x-ms-dos-executable=sysvoid-windows.desktop;
+application/x-msi=sysvoid-windows.desktop;

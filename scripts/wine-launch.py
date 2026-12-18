@@ -131,6 +131,21 @@ def disable_overlays():
                 del os.environ[key]
 
 
+def game_target(args):
+    if not args or os.getenv("SYSVOID_GAME_ACTIVE") or os.getenv("SYSVOID_GAME_MODE") == "off":
+        return False
+    name = Path(args[0]).name.lower()
+    if not name.endswith(".exe") or name.startswith(("setup", "install", "unins", "msiexec")):
+        return False
+    if os.getenv("SYSVOID_GAME_MODE") == "on" or (PREFIX / ".sysvoid-game").is_file():
+        return True
+    if name in {"rtxpt.exe", "introsample.exe", "ffxiv_dx11.exe", "ffxiv.exe", "spaceship.exe"}:
+        return True
+    exe = Path(args[0])
+    return (exe.with_name(exe.stem + "_Data").is_dir() and (exe.parent / "UnityPlayer.dll").is_file()
+            or name.endswith("-win64-shipping.exe"))
+
+
 def main():
     disable_overlays()
     manual = os.getenv("WINEDLLOVERRIDES", "")
@@ -175,6 +190,9 @@ def main():
     if os.getenv("SYSVOID_WINE_DEBUG"):
         print("sysVoid:", "DXVK" if active else "WineD3D",
               "+ VKD3D-Proton" if "d3d12" in active else "+ Wine D3D12", file=sys.stderr)
+    if game_target(sys.argv[1:]) and Path("/usr/bin/sysvoid-game").is_file():
+        os.environ.setdefault("SYSVOID_GAME_ID", str(Path(sys.argv[1]).resolve()))
+        os.execv("/usr/bin/sysvoid-game", ["sysvoid-game", WINE, *sys.argv[1:]])
     os.execv(WINE, [WINE, *sys.argv[1:]])
 
 

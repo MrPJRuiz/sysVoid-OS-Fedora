@@ -1,0 +1,7 @@
+[Unit]
+Description=sysVoid active games
+StopWhenUnneeded=yes
+
+[Slice]
+CPUWeight=150
+IOWeight=150

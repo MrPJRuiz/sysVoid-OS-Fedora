@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Run Windows Application
+Exec=/usr/bin/sysvoid-windows %f
+Icon=wine
+NoDisplay=true
+MimeType=application/vnd.microsoft.portable-executable;application/x-ms-dos-executable;application/x-msi;

@@ -10,6 +10,57 @@ Build 9 fixes missing monitor metadata for Wine on KDE and changes how
 VKD3D-Proton manages descriptors on NVIDIA GPUs. See the
 [release notes and test limits](releases/build-9/README.md#changes-since-alpha-3).
 
+## Build 10 development
+
+These changes apply to the development build. Alpha 4 remains the public download.
+
+### Recovery
+
+On the standard installed Fedora layout (Btrfs `root` and `home` subvolumes on
+the same filesystem, separate ext4 `/boot`, Fedora GRUB entries), sysVoid saves
+a writable root snapshot and copies the running kernel and initramfs before
+host DNF5 transactions, PackageKit offline updates and sysVoid NVIDIA setup.
+The newest three automatic or manual points normally remain available.
+Snapshots are best effort. A missing boot entry or low space can skip a point.
+The free-space checks reserve 8 GiB on root and 512 MiB on boot.
+Direct RPM installs, firmware, EFI changes and personal files are outside
+this protection. Keep independent backups.
+
+1. Use `sudo sysvoid-recovery create` for a manual point and
+   `sudo sysvoid-recovery list` to check the UTC timestamps.
+2. During startup press Esc to show GRUB and select **sysVoid OS recovery**
+   with the desired timestamp. This starts a writable copy with the same
+   home folder. Any changes to personal files persist. Restart normally to
+   leave the copy. Avoid system updates while testing it.
+3. Only to make the recovered system permanent, close applications, run
+   `sudo sysvoid-recovery restore` from that recovery session, then restart.
+   This replaces the normal root and restores its matching boot files.
+   The displaced root remains under `sysvoid-recovery/previous-<timestamp>`
+   on Btrfs top level 5 and requires manual cleanup. Verify the restored
+   system before removing any retained data.
+
+### Windows programs and games
+
+Open a trusted local EXE or MSI in Dolphin. Choose application or game.
+Wine creates a separate environment for each source path under
+`~/.local/share/sysvoid/windows`. Wine programs still have your access to
+personal files. Start Menu shortcuts appear in KDE after the installer exits.
+Keep portable executables at their original paths. Use **Manage Windows
+Applications** to run an updater in the same environment, change gaming
+mode or use Wine's uninstaller. Uninstalling leaves the environment and
+its saved data intact.
+
+The Wine wrapper also recognizes common Unreal shipping binaries, Unity
+player layouts, FFXIV and the two NVIDIA test programs. For other games
+use `sysvoid-game PROGRAM [arguments]` or the Steam launch option
+`sysvoid-game %command%`. On eligible AC-powered sessions it requests a
+temporary performance profile, groups game processes with higher relative
+CPU and I/O weights and directs supported shader caches to
+`~/.cache/sysvoid/games`. The desktop manages GPU clocks. Power saver is
+respected, and the wrapper skips tuning on discharging batteries.
+Set `SYSVOID_GAME_MODE=off` to opt out or `SYSVOID_GAME_BACKEND=gamemode`
+to choose Fedora's GameMode instead of the desktop profile lease.
+
 ## Desktop
 
 The original Alpha 1 artwork lives under `kiwi/root/usr/share`. The

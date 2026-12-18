@@ -55,6 +55,9 @@ else
     echo "Updated kernel detected. Using Fedora and RPM Fusion online."
     packages=(dnf5 -y --repo=fedora --repo=updates --repo=rpmfusion-nonfree-nvidia-driver)
 fi
+if [[ -x /usr/sbin/sysvoid-recovery ]]; then
+    /usr/sbin/sysvoid-recovery driver || echo "Warning: driver checkpoint unavailable." >&2
+fi
 rpmkeys --import "$keydir/fedora/RPM-GPG-KEY-fedora-45-primary" \
     "$keydir/rpmfusion/RPM-GPG-KEY-rpmfusion-nonfree-fedora-45"
 dnf5 config-manager setopt rpmfusion-nonfree-nvidia-driver.enabled=1

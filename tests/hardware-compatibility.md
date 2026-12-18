@@ -57,3 +57,18 @@ uses. An ambiguous selection leaves the automatic descriptor workaround
 off. If a game needs it, set VKD3D_CONFIG=no_descriptor_heap for that game
 or append the flag to the existing configuration. Synthetic tests cannot
 establish driver stability or performance on those machines.
+
+## Build 10 desktop checks
+
+- On a disposable standard-layout installation, make a checkpoint and add
+  marker files under both /etc and /home. Boot the recovery entry, check that
+  only the home marker remains, restore, and reboot to the normal root. Confirm
+  the displaced root still exists. Exercise DNF and offline updates, check the
+  matching boot files, free space and rotation, and confirm the normal GRUB
+  default stays unchanged. Check that unsupported disks are skipped.
+- Open trusted EXE and MSI fixtures from Dolphin. Check separate prefixes, KDE
+  shortcuts, update and uninstall behavior, and the existing graphics fallback.
+- Test gaming mode on AC, battery, power saver and systems without profile
+  support. Check the effective CPU and I/O weights, cache writes, profile
+  restoration and process cleanup after normal exit and explicit service stop.
+  Compare matched, warmed runs with and without the policy. Keep overlays off.

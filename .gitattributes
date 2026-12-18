@@ -1,5 +1,8 @@
 kiwi/** -text
 scripts/*.sh text eol=lf
+scripts/*.py text eol=lf
+scripts/desktop/* text eol=lf
+tests/desktop.py text eol=lf
 scripts/nvidia/* text eol=lf
 branding/* text eol=lf
 branding/*.png binary

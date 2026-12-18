@@ -35,6 +35,7 @@ tar -C "$repo/kiwi/root" --owner=0 --group=0 --mode='u=rwX,go=rX' -cf - usr |
 find "$repo/kiwi/root/usr" -type f -printf '%P\0' |
     while IFS= read -r -d '' file; do chmod 0644 "root/usr/$file"; done
 bash "$repo/scripts/update-graphics.sh" "$work/root"
+bash "$repo/scripts/stage-desktop.sh" "$work/root"
 bash "$repo/scripts/stage-wine.sh" "$work/root"
 sed -n '/^if .*KDE-Desktop-Live/,/^fi$/p' "$repo/kiwi/config.sh" > branding.sh
 test -s branding.sh
@@ -67,6 +68,7 @@ test -f root/usr/lib64/qt6/plugins/plasma5support/dataengine/plasma_engine_execu
 test -s root/usr/share/plasma/wallpapers/org.sysvoid.live/contents/ui/ThemeSync.qml
 test -s root/usr/share/plasma/wallpapers/org.sysvoid.live/contents/ui/Clouds.qml
 bash "$repo/scripts/bundle-nvidia.sh" "$work/root" "$work"
+bash "$repo/scripts/desktop-install.sh" "$work/root"
 # Confirm that the image contains the graphics helpers we tested.
 for pair in nvidia/choice.sh:/usr/libexec/sysvoid-graphics-choice \
             nvidia/recover.sh:/usr/libexec/sysvoid-nouveau \

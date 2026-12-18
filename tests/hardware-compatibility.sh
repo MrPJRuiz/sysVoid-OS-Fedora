@@ -12,12 +12,13 @@ unset PYTHONOPTIMIZE WINEPREFIX WINEARCH VKD3D_CONFIG VKD3D_FILTER_DEVICE_NAME
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT
 export HOME=$temp XDG_RUNTIME_DIR=$temp
-for script in scripts/install-nvidia.sh scripts/nvidia/*.sh; do
+for script in scripts/install-nvidia.sh scripts/nvidia/*.sh scripts/{stage-desktop,desktop-install}.sh; do
     bash -n "$script"
 done
 python3 -IB tests/pci-reset.py
 bash tests/nvidia-fallback.sh
 python3 -IB tests/wine-renderer.py
+python3 -IB tests/desktop.py
 python3 -IB tests/wine-edid.py
 python3 -IB tests/wallpaper.py
 echo 'PASS: sysVoid hardware compatibility preflight'

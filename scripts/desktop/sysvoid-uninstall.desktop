@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Manage Windows Applications
+Exec=/usr/bin/sysvoid-windows --manage
+Icon=wine
+Categories=Settings;System;
