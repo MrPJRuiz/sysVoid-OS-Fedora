@@ -1,0 +1,5 @@
+test,version,samples,statistic,value,units
+"KVM Plasma and KWin CPU, fog weather code 45, 8 seconds each",previous,"[123.6, 123.73, 122.59]",mean,123.31,% of one CPU core
+RTX 3090 PC Wine cmd.exe /c echo OK excluding first launch,previous,"[1.29, 1.32, 1.28, 1.32, 1.3, 1.32]",median,1.31,seconds
+"KVM Plasma and KWin CPU, fog weather code 45, 8 seconds each",optimized,"[27.12, 28.24, 26.74]",mean,27.37,% of one CPU core
+RTX 3090 PC Wine cmd.exe /c echo OK excluding first launch,optimized,"[0.25, 0.26, 0.25, 0.24, 0.25, 0.27]",median,0.25,seconds

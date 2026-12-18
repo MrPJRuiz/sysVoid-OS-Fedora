@@ -1,8 +1,6 @@
 # Build 10 hardware compatibility review
 
-The changes below are in the development source. The published Alpha 4
-image is unchanged. The live PC and VM ran staged scripts in separate
-Wine prefixes without replacing their installed drivers or launchers.
+The table summarizes compatibility checks during development. The final image and physical PC results follow.
 
 | Area | Behavior under review | Evidence |
 | --- | --- | --- |

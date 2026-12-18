@@ -1,0 +1,13 @@
+sample,resolution,render,DLSS,feature,run,samples,median_fps,peak_temp_C,previous_fps,delta_fps,percent
+RTX Path Tracing,1920x1080,1114x626,Balanced,Super Resolution,1,93,74.9,78.06,73.3,1.6,2.18
+IntroSample,1920x1080,1114x626,Balanced,Ray Reconstruction,1,92,114.0,79.56,115.3,-1.3,-1.13
+RTX Path Tracing,2560x1440,1485x835,Balanced,Super Resolution,1,97,46.6,79.47,46.5,0.1,0.22
+IntroSample,2560x1440,1485x835,Balanced,Ray Reconstruction,1,97,70.5,79.78,71.0,-0.5,-0.7
+RTX Path Tracing,3840x2160,2227x1253,Balanced,Super Resolution,1,98,22.4,79.38,22.4,0.0,0.0
+IntroSample,3840x2160,2227x1253,Balanced,Ray Reconstruction,1,97,33.4,80.09,33.5,-0.1,-0.3
+RTX Path Tracing,1920x1080,1114x626,Balanced,Super Resolution,2,97,73.0,79.81,73.3,-0.3,-0.41
+IntroSample,1920x1080,1114x626,Balanced,Ray Reconstruction,2,97,115.0,79.88,115.3,-0.3,-0.26
+RTX Path Tracing,2560x1440,1485x835,Balanced,Super Resolution,2,97,46.3,79.72,46.5,-0.2,-0.43
+IntroSample,2560x1440,1485x835,Balanced,Ray Reconstruction,2,97,70.6,79.81,71.0,-0.4,-0.56
+RTX Path Tracing,3840x2160,2227x1253,Balanced,Super Resolution,2,97,22.4,79.22,22.4,0.0,0.0
+IntroSample,3840x2160,2227x1253,Balanced,Ray Reconstruction,2,97,33.8,80.12,33.5,0.3,0.9

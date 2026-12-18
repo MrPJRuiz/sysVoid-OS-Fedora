@@ -1,18 +1,17 @@
 # sysVoid-OS-Fedora
 sysVoid OS starts from Fedora KDE Plasma Desktop 45. The KDE live image
-keeps Fedora's desktop layout and default graphics stack. Build 9 includes
+keeps Fedora's desktop layout and default graphics stack. Build 10 includes
 the sysVoid character pair on the final setup screen and an optional
 offline NVIDIA driver bundle for installed systems.
 
-[Download Alpha 4 (Build 9)](https://github.com/MrPJRuiz/sysVoid-OS-Fedora/releases/tag/v0.1.0-alpha.4) · [Join and verify the ISO](releases/build-9/README.md#download-and-verify) · [Features and benchmarks](https://www.sysvoid.com/sysvoid-os-features-benchmarks/)
+[Download Alpha 5 (Build 10)](https://github.com/MrPJRuiz/sysVoid-OS-Fedora/releases/tag/v0.1.0-alpha.5) · [Join and verify the ISO](releases/build-10/README.md#download-and-verify) · [Features and benchmarks](https://www.sysvoid.com/sysvoid-os-features-benchmarks/)
 
-Build 9 fixes missing monitor metadata for Wine on KDE and changes how
-VKD3D-Proton manages descriptors on NVIDIA GPUs. See the
-[release notes and test limits](releases/build-9/README.md#changes-since-alpha-3).
+[Release notes and test limits](releases/build-10/README.md#changes-since-alpha-4) · [Changelog](https://www.sysvoid.com/sysvoid-os-changelog/)
 
-## Build 10 development
+## What's new in Alpha 5
 
-These changes apply to the development build. Alpha 4 remains the public download.
+Build 10 adds recovery checkpoints, Windows installers in Dolphin, temporary
+performance profiles for games and controller support through Fedora packages.
 
 The live wallpaper uses a shared animation clock. It updates the slow zoom
 five times per second and moves clouds, snow and rain more frequently.
@@ -150,9 +149,9 @@ profiles. See [the KDE team profiles](kiwi/teams/kde.xml) for live media
 and [the desktop definition](kiwi/components/desktops/kde.xml) for packages.
 Upstream license terms are in [COPYING](kiwi/COPYING).
 
-## Build 9 for x86_64
+## Build 10 for x86_64
 
-Build 9 includes Fedora's **Python 3.15.3** and **Wine 12.0-rc2** in the live image and on systems
+Build 10 includes Fedora's **Python 3.15.3** and **Wine 12.0-rc2** in the live image and on systems
 installed from it. Run `wine --version` or launch a trusted Windows
 program with `wine program.exe` as your normal user. Wine creates its
 per-user environment on first use. Applications may need extra components.
@@ -225,7 +224,7 @@ Use `SYSVOID_WINE_DEBUG=1 wine program.exe` to see the selection or
 The diagnostic option `SYSVOID_WINE_RENDERER=probe` permits testing
 on software Vulkan and still checks device creation.
 
-For Build 9, when the NVIDIA kernel module is loaded, the sysVoid Wine
+When Wine identifies an eligible NVIDIA GPU, the sysVoid Wine
 launcher adds `no_descriptor_heap` to `VKD3D_CONFIG` before the DX12
 probe. This avoids GPU faults seen with VKD3D-Proton 3.2, NVIDIA 620.85.02
 and DLSS 310.9.16 on an RTX 3090. It keeps DXR and DLSS available.
