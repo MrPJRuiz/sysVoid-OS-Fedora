@@ -31,6 +31,28 @@ class RendererTest(unittest.TestCase):
                     directory.mkdir(parents=True, exist_ok=True)
                     (directory / (name + ".dll")).write_text(name)
 
+    @patch.dict("os.environ", {}, clear=True)
+    def test_evercold_display(self):
+        exe = renderer.PREFIX / "ffxiv-evercold-bench.exe"
+        helper = exe.parent / "game/GraphAdapterDesc.exe"
+        helper.parent.mkdir()
+        helper.touch()
+        gpu = [("NVIDIA GeForce RTX 3090", True)]
+        env = renderer.os.environ
+        renderer.evercold_display(["other.exe"], gpu)
+        renderer.evercold_display([exe], gpu + [("Intel", False)])
+        self.assertNotIn("DXVK_CONFIG_FILE", env)
+        renderer.evercold_display([exe], gpu)
+        config = Path(env["DXVK_CONFIG_FILE"])
+        self.assertEqual(config.read_text(),
+                         '[GraphAdapterDesc.exe]\ndxgi.customDeviceDesc = "RTX 3090"\n')
+        env["DXVK_CONFIG_FILE"] = "custom"
+        renderer.evercold_display([exe], gpu)
+        self.assertEqual(env.pop("DXVK_CONFIG_FILE"), "custom")
+        (exe.parent / "dxvk.conf").touch()
+        renderer.evercold_display([exe], gpu)
+        self.assertNotIn("DXVK_CONFIG_FILE", env)
+
     def test_probe_cache(self):
         gpu = renderer.Adapters([("AMD", False)])
         gpu.report = "adapter A"

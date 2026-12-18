@@ -225,6 +225,33 @@ def disable_overlays():
                 del os.environ[key]
 
 
+def evercold_display(args, devices):
+    # GraphAdapterDesc reuses the adapter buffer for the monitor name.
+    # A suffix after DISPLAY1's NUL truncates Mono's CreateProcess command.
+    # Shorten only the helper's label. Keep the game's DXGI identity intact.
+    if (not args or Path(args[0]).name.lower() != "ffxiv-evercold-bench.exe"
+            or len(devices) != 1 or "DXVK_CONFIG_FILE" in os.environ
+            or "dxgi.customDeviceDesc" in os.getenv("DXVK_CONFIG", "")):
+        return
+    exe = Path(args[0])
+    if (not (exe.parent / "game/GraphAdapterDesc.exe").is_file()
+            or (exe.parent / "dxvk.conf").exists() or Path("dxvk.conf").exists()):
+        return
+    name = re.sub(r"^(NVIDIA (GeForce )?|AMD (Radeon )?|Intel\(R\) )", "", devices[0][0])
+    label = re.sub(r"[^A-Za-z0-9 +.-]", "", name)[:12].strip()
+    if not label:
+        return
+    try:
+        target = PREFIX / ".sysvoid-evercold.conf"
+        with tempfile.TemporaryDirectory(dir=PREFIX) as tmp:
+            config = Path(tmp) / "dxvk.conf"
+            config.write_text(f'[GraphAdapterDesc.exe]\ndxgi.customDeviceDesc = "{label}"\n')
+            config.replace(target)
+        os.environ["DXVK_CONFIG_FILE"] = str(target.absolute())
+    except OSError:
+        pass
+
+
 def game_target(args):
     if not args or os.getenv("SYSVOID_GAME_ACTIVE") or os.getenv("SYSVOID_GAME_MODE") == "off":
         return False
@@ -267,6 +294,8 @@ def main():
     overrides = [manual] if manual else []
     if active:
         overrides.append(",".join(active) + "=n,b")
+        if "dxgi" in active:
+            evercold_display(sys.argv[1:], devices)
         if dlss_ready(devices, manual):
             overrides.append("nvapi64,nvapi,nvngx,_nvngx=n")
             os.environ.setdefault("DXVK_CONFIG", "dxgi.hideNvidiaGpu = False;dxgi.enableNVAPI = True")
