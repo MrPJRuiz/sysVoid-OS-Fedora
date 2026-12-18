@@ -13,6 +13,32 @@ Wine prefixes without replacing their installed drivers or launchers.
 | Displays | Preserve existing EDID, skip invalid or ambiguous connectors and continue when one disconnects. | Synthetic multi-monitor tests and physical display helper smoke test. |
 | Desktop | Existing branding hooks change artwork and labels. The Baloo drop-in orders indexing after Plasma. Only the primary containment drives automatic theme changes. | Reviewed branding, Plasma and startup files. Wallpaper tests cover transitions, weather, offline operation and location settings. Verified Plasma, KWin and Baloo on the running VM. |
 
+## Final Build 10 checks on December 18, 2026
+
+- ISO SHA-256 `313a4fa7f24f86aaefd43bb20a928cf4e1c87cc714109eb9eff78b789482a2b6`.
+  Media verification and the saved copy's checksum passed.
+- KVM, 6 GiB RAM, four vCPUs, virtio graphics, Secure Boot and enforcing
+  SELinux. Installed offline to a blank disk, booted online without the
+  ISO, completed setup and signed in. Wine, Mono, Gecko, both Direct3D
+  APIs, software fallback, online weather and the NVIDIA bundle checksum
+  passed. A signed package reinstall created a checkpoint. The VM then
+  rebooted to Plasma login. Discover offered updates on the pinned Fedora base.
+- A virtual gamepad passed both SDL3 and Wine XInput tests. Two game launches
+  reused one cache directory and restored Balanced. Battery tests used mocks.
+  No physical controller, laptop or network storage target was available.
+- A 64 MiB sample of libraries and zero pages in a separate VM zram device
+  took a median 86 ms with both lzo-rle and lz4, using 29.91 and 30.98 MiB
+  respectively. Zstd used 23.29 MiB and took 208.9 ms. Kept Fedora defaults.
+  This microbenchmark does not measure game frame times.
+- The physical RTX 3090 PC rebooted with its installed 7.3.9 kernel, Secure
+  Boot and NVIDIA 620.85.02. The Plasma login service started 9.21 seconds
+  after kernel start, previously 16.45. Total startup including firmware
+  was 35.85 seconds, previously 35.73. Network-dependent services still
+  waited for connectivity. This is a single boot comparison. All four
+  32/64-bit Direct3D 11/12 pixel tests passed, 4096/4096 each.
+  The performance profile worked in the desktop session. A standalone SSH
+  launch could not request the optional profile and continued without it.
+
 ## Runs on December 17, 2026
 
 - Physical Fedora 45 installation, RTX 3090 with NVIDIA 620.85.02. All four
@@ -72,3 +98,22 @@ establish driver stability or performance on those machines.
   support. Check the effective CPU and I/O weights, cache writes, profile
   restoration and process cleanup after normal exit and explicit service stop.
   Compare matched, warmed runs with and without the policy. Keep overlays off.
+- Confirm the NetworkManager dispatcher passes configured iSCSI targets,
+  active sessions, and other events through to Fedora. Compare the graphical
+  startup chain before and after a reboot. Verify remote storage on a host
+  with an actual target before claiming coverage of that configuration.
+
+### Gamepad smoke test
+
+On the build host, compile the Windows test with
+`x86_64-w64-mingw32-gcc tests/controller-xinput.c -o controller.exe -lxinput`.
+Place it next to `controller.py` on a disposable x86_64 VM with an active
+KDE desktop, a ready Wine prefix and no other controllers attached. Run
+`python3 controller.py` as the desktop user. The test creates a temporary
+virtual Xbox-style pad via uinput and exercises press, release and stick
+movement in SDL3 and Windows XInput. Require both PASS lines and exit code
+zero. Never grant global input-device access to make this test pass.
+
+Separately check USB hotplug, Bluetooth pairing and reconnect, vibration
+and suspend/resume on physical devices. Check that a discharging controller
+does not disable the performance profile on AC power.

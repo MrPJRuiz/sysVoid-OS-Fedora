@@ -1,0 +1,17 @@
+#!/usr/bin/sh
+# sysVoid iSCSI guard for Fedora's NetworkManager dispatcher.
+# A reload of an inactive service can queue remote-fs behind DHCP at login.
+vendor=/usr/lib/NetworkManager/dispatcher.d/04-iscsi
+test -x "$vendor" || exit 0
+case "$2" in
+    up|vpn-up)
+        if [ "$(/usr/bin/systemctl show iscsi.service -p ActiveState --value)" = inactive ] &&
+           [ -d /var/lib/iscsi/nodes ] &&
+           [ -z "$(/usr/bin/ls -A /var/lib/iscsi/nodes 2>&1)" ] &&
+           { [ ! -d /sys/class/iscsi_session ] ||
+             [ -z "$(/usr/bin/ls -A /sys/class/iscsi_session 2>&1)" ]; }; then
+            exit 0
+        fi
+        ;;
+esac
+exec "$vendor" "$@"

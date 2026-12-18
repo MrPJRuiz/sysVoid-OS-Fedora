@@ -19,6 +19,7 @@ python3 -IB tests/pci-reset.py
 bash tests/nvidia-fallback.sh
 python3 -IB tests/wine-renderer.py
 python3 -IB tests/desktop.py
+bash tests/storage-dispatcher.sh
 python3 -IB tests/wine-edid.py
 python3 -IB tests/wallpaper.py
 echo 'PASS: sysVoid hardware compatibility preflight'

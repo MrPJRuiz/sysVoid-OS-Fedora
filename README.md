@@ -72,6 +72,26 @@ respected, and the wrapper skips tuning on discharging batteries.
 Set `SYSVOID_GAME_MODE=off` to opt out or `SYSVOID_GAME_BACKEND=gamemode`
 to choose Fedora's GameMode instead of the desktop profile lease.
 
+The default launcher releases its temporary performance profile within
+about 15 seconds of detecting a laptop running on battery. Peripheral
+batteries are ignored. Games launched with a Steam App ID keep the same
+cache directory across runtime upgrades. Existing shader cache paths take
+precedence. When free space falls to 2 GiB or less, the launcher leaves
+cache placement to the game.
+
+### Controllers and Fedora defaults
+
+Connect a supported USB controller or pair a Bluetooth controller through
+KDE System Settings. Build 10 includes Fedora's `joystick-support` and
+`steam-devices` packages. The latter supplies device rules without installing
+the Steam client. Games use their existing Linux input or Wine XInput support.
+Hardware that needs additional firmware or a vendor receiver may need setup.
+
+Fedora continues to manage zram, SSD maintenance, power profiles and
+background scheduling. On machines without configured iSCSI nodes or
+sessions, Build 10 skips a redundant network dispatcher reload when the
+iSCSI service is inactive. Network startup and remote mounts remain enabled.
+
 ## Desktop
 
 The original Alpha 1 artwork lives under `kiwi/root/usr/share`. The

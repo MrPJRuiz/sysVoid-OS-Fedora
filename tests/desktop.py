@@ -42,11 +42,36 @@ class Desktop(unittest.TestCase):
         (power / "status").write_text("Discharging")
         with patch.object(Path, "glob", return_value=[power]):
             self.assertFalse(gaming["eligible"]())
+            (power / "scope").write_text("Device")
+            self.assertTrue(gaming["eligible"]())
+            self.assertFalse(gaming["portable"]())
+
+    def test_unplug(self):
+        gaming = script("gaming")
+        api = Mock()
+        gaming.update(hold=lambda: (api, 99), eligible=Mock(side_effect=[True, True, False]),
+                      portable=lambda: True)
+        with patch("os.geteuid", return_value=1000), patch("subprocess.Popen") as process:
+            child = process.return_value.__enter__.return_value
+            child.wait.side_effect = [gaming["subprocess"].TimeoutExpired("demo", 15), 0]
+            self.assertEqual(gaming["main"](["/bin/true"]), 0)
+            api.ReleaseProfile.assert_called_once_with(99, timeout=2)
+
+    def test_cache(self):
+        gaming = script("gaming")
+        with patch.dict(os.environ, {"XDG_CACHE_HOME": str(self.home), "SteamAppId": "123",
+                                     "DXVK_SHADER_CACHE_PATH": "/custom"}, clear=True), \
+                patch("shutil.disk_usage", return_value=Mock(free=4 * 1024**3)):
+            gaming["shader_cache"](["runtime-1"])
+            cache = os.environ.pop("VKD3D_SHADER_CACHE_PATH")
+            gaming["shader_cache"](["runtime-2"])
+            self.assertEqual(cache, os.environ["VKD3D_SHADER_CACHE_PATH"])
+            self.assertEqual(os.environ["DXVK_SHADER_CACHE_PATH"], "/custom")
 
     def test_game_exit(self):
         gaming = script("gaming")
         api = Mock()
-        gaming.update(hold=lambda: (api, 42), eligible=lambda: True)
+        gaming.update(hold=lambda: (api, 42), eligible=lambda: True, portable=lambda: False)
         with patch("os.geteuid", return_value=1000), patch("subprocess.call", return_value=7) as call:
             self.assertEqual(gaming["main"](["/bin/false"]), 7)
             call.assert_called_once()

@@ -69,6 +69,12 @@ test -s root/usr/share/plasma/wallpapers/org.sysvoid.live/contents/ui/ThemeSync.
 test -s root/usr/share/plasma/wallpapers/org.sysvoid.live/contents/ui/Clouds.qml
 bash "$repo/scripts/bundle-nvidia.sh" "$work/root" "$work"
 bash "$repo/scripts/desktop-install.sh" "$work/root"
+test -s root/usr/lib/udev/rules.d/60-steam-input.rules
+test -s root/usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_gamecontroller.so
+test -x root/etc/NetworkManager/dispatcher.d/04-iscsi
+for module in joydev xpad hid-playstation hid-nintendo hid-sony hid-microsoft hid-steam uinput; do
+    modinfo -b "$work/root" -k "$(cat root/usr/share/sysvoid/nvidia/kernel)" -F filename "$module"
+done
 # Confirm that the image contains the graphics helpers we tested.
 for pair in nvidia/choice.sh:/usr/libexec/sysvoid-graphics-choice \
             nvidia/recover.sh:/usr/libexec/sysvoid-nouveau \
