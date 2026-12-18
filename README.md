@@ -1,10 +1,14 @@
 # sysVoid-OS-Fedora
 sysVoid OS starts from Fedora KDE Plasma Desktop 45. The KDE live image
-keeps Fedora's desktop layout and default graphics stack. Build 8 includes
+keeps Fedora's desktop layout and default graphics stack. Build 9 includes
 the sysVoid character pair on the final setup screen and an optional
 offline NVIDIA driver bundle for installed systems.
 
-[Download Alpha 3 (Build 8)](https://github.com/MrPJRuiz/sysVoid-OS-Fedora/releases/tag/v0.1.0-alpha.3) · [Join and verify the ISO](releases/build-8/README.md#download-and-verify) · [Features and benchmarks](https://www.sysvoid.com/sysvoid-os-features-benchmarks/)
+[Download Alpha 4 (Build 9)](https://github.com/MrPJRuiz/sysVoid-OS-Fedora/releases/tag/v0.1.0-alpha.4) · [Join and verify the ISO](releases/build-9/README.md#download-and-verify) · [Features and benchmarks](https://www.sysvoid.com/sysvoid-os-features-benchmarks/)
+
+Build 9 fixes missing monitor metadata for Wine on KDE and changes how
+VKD3D-Proton manages descriptors on NVIDIA GPUs. See the
+[release notes and test limits](releases/build-9/README.md#changes-since-alpha-3).
 
 ## Desktop
 
@@ -64,9 +68,9 @@ profiles. See [the KDE team profiles](kiwi/teams/kde.xml) for live media
 and [the desktop definition](kiwi/components/desktops/kde.xml) for packages.
 Upstream license terms are in [COPYING](kiwi/COPYING).
 
-## Build 8 for x86_64
+## Build 9 for x86_64
 
-Build 8 includes Fedora's **Python 3.15.3** and **Wine 12.0-rc2** in the live image and on systems
+Build 9 includes Fedora's **Python 3.15.3** and **Wine 12.0-rc2** in the live image and on systems
 installed from it. Run `wine --version` or launch a trusted Windows
 program with `wine program.exe` as your normal user. Wine creates its
 per-user environment on first use. Applications may need extra components.
@@ -248,7 +252,7 @@ unchanged. See [Build 3 weather tests](releases/build-3/README.md),
 [Build 2 verification](releases/build-2/README.md) and
 the [Build 1 results](releases/build-1/README.md).
 
-Build 8 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
+Build 9 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
 as its package snapshot. The build script checks the input SHA-256, extracts
 the EROFS filesystem, applies the KDE branding from this repository,
 adds a Plymouth overlay to the live initramfs, and replays the original
@@ -262,7 +266,7 @@ erofs-utils 1.9.4 with SELinux and Zstandard support, GNU cpio, xorriso, setcap 
 isomd5sum. The output directory contains the ISO and its SHA-256 file.
 
 ```bash
-sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build8
+sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build9
 ```
 
 The build resolves the NVIDIA packages against the Fedora live root.
