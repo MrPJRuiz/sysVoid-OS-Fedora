@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Recreate the Build 9 live media from the pinned Fedora KDE x86_64 ISO.
+# Recreate the Build 10 live media from the pinned Fedora KDE x86_64 ISO.
 set -euo pipefail
 umask 022
 [[ $EUID == 0 ]] || { echo "Run this script as root on a Linux filesystem." >&2; exit 1; }
@@ -9,11 +9,12 @@ done
 repo=$(cd "$(dirname "$0")/.." && pwd)
 base=$(realpath "${1:?Supply the Fedora KDE 45 x86_64 ISO}")
 work=$(realpath -m "${2:?Supply a new build directory}")
+bash "$repo/tests/hardware-compatibility.sh"
 sha=79703d9f3b21a4f7873f2874ec129d6511cb00a08532d8f9b36daacaa96e97a5
 printf '%s  %s\n' "$sha" "$base" | sha256sum -c -
 mkdir -m 700 "$work"
 cd "$work"
-iso=sysVoid-OS-45-KDE-Live-x86_64-Build-9.iso
+iso=sysVoid-OS-45-KDE-Live-x86_64-Build-10.iso
 rpmbuild --define "_topdir $work/rpmbuild" --define "_sourcedir $repo/branding" \
     -bb "$repo/branding/sysvoid-branding.spec"
 xorriso -osirrox on -indev "$base" \
@@ -66,6 +67,13 @@ test -f root/usr/lib64/qt6/plugins/plasma5support/dataengine/plasma_engine_execu
 test -s root/usr/share/plasma/wallpapers/org.sysvoid.live/contents/ui/ThemeSync.qml
 test -s root/usr/share/plasma/wallpapers/org.sysvoid.live/contents/ui/Clouds.qml
 bash "$repo/scripts/bundle-nvidia.sh" "$work/root" "$work"
+# Confirm that the image contains the graphics helpers we tested.
+for pair in nvidia/choice.sh:/usr/libexec/sysvoid-graphics-choice \
+            nvidia/recover.sh:/usr/libexec/sysvoid-nouveau \
+            nvidia/session.sh:/etc/xdg/plasma-workspace/env/90-sysvoid-nouveau.sh \
+            install-nvidia.sh:/usr/bin/sysvoid-nvidia-install; do
+    cmp "$repo/scripts/${pair%:*}" "root${pair#*:}"
+done
 # The live initramfs runs before the root image is mounted. Append a newc
 # archive containing the same three Plymouth files as the installed system.
 (

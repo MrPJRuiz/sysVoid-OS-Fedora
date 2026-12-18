@@ -56,6 +56,10 @@ if [ -z "$output_dir" ] || [ -z "$image_type" ] || [ -z "$image_profile" ] || [ 
 	usage
 fi
 
+if [[ $image_profile == KDE-Desktop-Live ]]; then
+    bash "$kiwibuild_scriptdir/../tests/hardware-compatibility.sh"
+fi
+
 if [ -z "$kiwi_bundle_format" ]; then
 	# Set the bundle format after we know the profile
 	kiwi_bundle_format=$("${kiwibuild_scriptdir}/scripts/fedora-kiwi-bundle-format-generator" "${kiwi_file}" "${image_profile}")

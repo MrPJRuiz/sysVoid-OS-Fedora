@@ -25,22 +25,29 @@ Wine prefixes without replacing their installed drivers or launchers.
 - No firmware changes, warning filters or new motherboard quirks.
   The GIGABYTE certificate and I²C messages are outside this change.
 
-## Repeat the automated checks
+## Required for every build
 
-Run from the repository root as a normal user on Fedora with the desktop
-test dependencies installed. The graphics recovery test uses fake sysfs
-and a stub module loader.
+Starting with Build 10, both scripts/build-live.sh and the KDE-Desktop-Live
+profile in kiwi/kiwi-build run this suite before staging packages. Any test
+failure or missing dependency stops the build. Install PySide6 Essentials
+on the Fedora build host for the offscreen wallpaper tests. When running
+as root, make the checkout readable by the invoking sudo user or nobody.
+The tests run unprivileged with a temporary home directory. The recovery
+test uses fake sysfs and a stub module loader.
+
+Run the same checks locally from the repository root.
 
 ```bash
-set -e
-python3 -B tests/pci-reset.py
-bash tests/nvidia-fallback.sh
-python3 -B tests/wine-renderer.py
-python3 -B tests/wine-edid.py
-python3 -B tests/wallpaper.py
+bash tests/hardware-compatibility.sh
 ```
 
-## Before releasing Build 10
+## Required before each release
+
+Record the image checksum, test hardware, results and any untested cases in
+the build notes. Do not publish with failed checks. Keep simulation results
+separate from physical tests. For changes to graphics or boot behavior,
+repeat the affected tests on physical hardware and record the kernel and
+driver versions.
 
 Test a fresh ISO install and reboot with Secure Boot enabled. Check driver
 enrollment and recovery on spare equipment. Exercise real Intel and AMD
