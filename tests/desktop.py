@@ -93,10 +93,18 @@ class Desktop(unittest.TestCase):
 
         with patch("subprocess.run", side_effect=preview) as render:
             app["publish"](key, meta)
+            launcher = next(app["MENU"].glob("*.desktop"))
+            icon = app["ICONS"] / (launcher.stem + ".png")
+            before = (launcher.stat().st_ino, icon.stat().st_ino)
             app["publish"](key, meta)
             render.assert_called_once()
+            self.assertEqual(before, (launcher.stat().st_ino, icon.stat().st_ino))
         text = next(app["MENU"].glob("*.desktop")).read_text()
-        self.assertIn(f"Icon={folder}/portable.png\n", text)
+        self.assertIn(f"Icon={launcher.stem}\n", text)
+        self.assertEqual(icon.read_bytes(), (folder / "portable.png").read_bytes())
+        exe.unlink()
+        app["publish"](key, meta)
+        self.assertFalse(icon.exists())
 
     @patch("subprocess.run", side_effect=OSError)
     def test_shortcuts(self, render):

@@ -16,7 +16,9 @@ WallpaperItem {
     // only a few subpixel steps per second, even on a high refresh rate panel.
     property real motionMs: 0
     readonly property int motionInterval: current.rain ? 33 : current.snow ? 41
-        : current.clouds > 0 ? (width > 2560 ? 33 : 66) : 200
+        // Clouds take 155 seconds to cross the display. Keep steps near
+        // one logical pixel at 1080p without redrawing at rain cadence.
+        : current.clouds > 0 ? (width > 2560 ? 66 : 100) : 200
     readonly property real zoom: 1 + 0.0175 * (1 - Math.cos(Math.floor(motionMs / 200) * Math.PI / 210))
     Timer {
         property real previous: 0

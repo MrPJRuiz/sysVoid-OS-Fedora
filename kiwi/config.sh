@@ -110,6 +110,7 @@ if [[ "$kiwi_profiles" == *"KDE-Desktop-Live"* ]]; then
         --key LogoPath /usr/share/pixmaps/sysvoid-mascot.svg
     kwriteconfig6 --file /etc/xdg/kdeglobals --group General \
         --key accentColorFromWallpaper --type bool true
+    kwriteconfig6 --file /etc/xdg/kdeglobals --group KDE --key AnimationDurationFactor 0.5
     # Let Plasma tint Breeze surfaces as well as selections and focus rings.
     for mode in Light Dark; do
         scheme="/usr/share/color-schemes/sysVoid${mode}.colors"

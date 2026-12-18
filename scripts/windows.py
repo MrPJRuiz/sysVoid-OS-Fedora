@@ -12,6 +12,7 @@ import tempfile
 DATA = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share")
 ROOT = DATA / "sysvoid/windows"
 MENU = DATA / "applications"
+ICONS = DATA / "icons/hicolor/128x128/apps"
 WINE = "/usr/local/bin/wine"
 
 
@@ -37,6 +38,15 @@ def load(key):
     return json.loads((ROOT / key / "app.json").read_text())
 
 
+def write_changed(path, data):
+    if path.is_file() and path.read_bytes() == data:
+        return
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        staged = Path(tmp) / path.name
+        staged.write_bytes(data)
+        staged.replace(path)
+
+
 def shortcut_icon(folder, item, path):
     """Keep a persistent copy of KDE's EXE preview or Wine's Shell Link icon."""
     target = folder / (item + ".png")
@@ -60,7 +70,14 @@ def shortcut_icon(folder, item, path):
     except (OSError, subprocess.SubprocessError, ValueError):
         pass  # An unavailable preview must never prevent publishing a launcher.
     if target.is_file() and not any(c in str(target) for c in "\r\n"):
-        return str(target).replace("\\", "\\\\")
+        # Kickoff search resolves icon names through the theme.
+        name = f"sysvoid-{folder.name}-{item}"
+        try:
+            ICONS.mkdir(parents=True, exist_ok=True)
+            write_changed(ICONS / (name + ".png"), target.read_bytes())
+            return name
+        except OSError:
+            return str(target).replace("\\", "\\\\")
     return "application-x-ms-dos-executable"
 
 
@@ -85,13 +102,15 @@ def publish(key, meta):
     for item, path in links.items():
         category = "Game" if meta["game"] else "Utility"
         icon = shortcut_icon(folder, item, Path(path))
-        (MENU / f"sysvoid-{key}-{item}.desktop").write_text(
+        entry = (
             f"[Desktop Entry]\nType=Application\nIcon={icon}\n"
             f"Name={label(Path(path).stem)} (Windows)\nCategories={category};\n"
             f"Exec=/usr/bin/sysvoid-windows --launch {key} {item}\n")
+        write_changed(MENU / f"sysvoid-{key}-{item}.desktop", entry.encode())
     for old in MENU.glob(f"sysvoid-{key}-*.desktop"):
         if old.stem.split("-")[-1] not in links:
             old.unlink()
+            (ICONS / (old.stem + ".png")).unlink(missing_ok=True)
 
 
 def run(key, meta, path=None):

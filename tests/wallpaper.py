@@ -67,7 +67,7 @@ view.setContent(component.url(), component, root)
 view.show()
 colors = set()
 for hour, code, expected in [(0, -1, "night"), (6, -1, "dawn"), (12, 61, "day"),
-                             (12, 0, "sun"), (12, 85, "day"), (18, -1, "sunset")]:
+                             (12, 0, "sun"), (12, 45, "day"), (12, 85, "day"), (18, -1, "sunset")]:
     weather = "null" if code < 0 else f"({{code:{code},rise:1,set:1e11,expires:1e11}})"
     expr = QQmlExpression(engine.rootContext(), root,
                           f"clock = new Date(2026, 5, 15, {hour}); weather = {weather}")
@@ -78,7 +78,11 @@ for hour, code, expected in [(0, -1, "night"), (6, -1, "dawn"), (12, 61, "day"),
         if root.property("displayed") == expected:
             break
     assert root.property("displayed") == expected, expected
-    assert root.property("motionInterval") == {61: 33, 85: 41}.get(code, 200)
+    assert root.property("motionInterval") == {61: 33, 85: 41, 45: 100}.get(code, 200)
+    if code == 45:
+        root.setWidth(3840)
+        assert root.property("motionInterval") == 66
+        root.setWidth(800)
     colors.add(root.property("accentColor").name())
     accent, _ = QQmlExpression(engine.rootContext(), root, "current.accent").evaluate()
     assert root.property("accentColor").name() == accent
