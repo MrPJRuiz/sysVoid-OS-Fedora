@@ -19,23 +19,38 @@ PREFIX = Path(os.getenv("WINEPREFIX", str(Path.home() / ".wine")))
 
 
 def hardware():
+    """Return eligible Vulkan adapters as (name, NVIDIA driver) pairs."""
+    devices = []
     info = subprocess.run(["/usr/bin/vulkaninfo", "--summary"], timeout=8,
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                           env=dict(os.environ, LC_ALL="C"), text=True)
     if info.returncode:
-        return False
+        return devices
     for gpu in re.split(r"(?m)^GPU\d+:", info.stdout)[1:]:
         version = re.search(r"apiVersion\s*=\s*(\d+)\.(\d+)", gpu)
         if (version and tuple(map(int, version.groups())) >= (1, 3)
                 and re.search(r"deviceType\s*=\s*PHYSICAL_DEVICE_TYPE_(DISCRETE|INTEGRATED|VIRTUAL)_GPU", gpu)):
-            return True
-    return False
+            name = re.search(r"(?m)^\s*deviceName[ \t]*=[ \t]*(.*)$", gpu)
+            nvidia = bool(re.search(r"vendorID\s*=\s*0x10de\b", gpu, re.I)
+                          and re.search(r"driverID\s*=\s*DRIVER_ID_NVIDIA_PROPRIETARY\b", gpu))
+            devices.append((name[1].strip() if name else "", nvidia))
+    return devices
 
 
-def probe(api):
+def nvidia_target(devices):
+    # A loaded NVIDIA module alone says nothing about a hybrid laptop's
+    # selected Vulkan adapter. Leave ambiguous selections to the application.
+    selector = os.getenv("VKD3D_FILTER_DEVICE_NAME", "")
+    selected = [nv for name, nv in devices if selector in name]
+    return bool(selected) and all(selected)
+
+
+def probe(api, nvidia=False):
     # The probe sits beside the native DLLs. Never retry a user's program.
     env = dict(os.environ, WINEDLLOVERRIDES=",".join(DXVK + PROTON) + "=n",
                WINEDEBUG="-all", DXVK_LOG_LEVEL="none", VKD3D_DEBUG="none")
+    if nvidia:
+        configure_nvidia_d3d12(env)
     try:
         return subprocess.run([WINE, str(ROOT / "x64/probe.exe"), api],
                               env=env, timeout=25, cwd=PREFIX,
@@ -44,26 +59,31 @@ def probe(api):
         return False
 
 
-def configure_nvidia_d3d12():
+def configure_nvidia_d3d12(env):
     # VKD3D-Proton 3.2's VK_EXT_descriptor_heap path caused Xids with
     # DLSS 310.9.16 on NVIDIA 620.85.02. Keep DXR and DLSS available.
     if (not Path("/sys/module/nvidia").is_dir()
-            or os.environ.get("SYSVOID_WINE_DESCRIPTOR_HEAP") == "auto"):
+            or env.get("SYSVOID_WINE_DESCRIPTOR_HEAP") == "auto"):
         return
-    config = os.environ.get("VKD3D_CONFIG", "")
+    config = env.get("VKD3D_CONFIG", "")
     if "no_descriptor_heap" not in re.split(r"[,;\s]+", config):
-        os.environ["VKD3D_CONFIG"] = ",".join(filter(None, (config, "no_descriptor_heap")))
+        env["VKD3D_CONFIG"] = ",".join(filter(None, (config, "no_descriptor_heap")))
 
 
-def setup():
-    if MODE == "wined3d" or (MODE != "probe" and not hardware()):
+def setup(devices=None):
+    if MODE == "wined3d":
+        return ()
+    if devices is None:
+        devices = hardware()
+    if MODE != "probe" and not devices:
         return ()
     if not (PREFIX / "system.reg").exists():
         subprocess.run([WINE, "wineboot.exe", "-i"], check=True, timeout=120)
     if not probe("11"):
         return ()
-    configure_nvidia_d3d12()
-    names = DXVK + PROTON if probe("12") else DXVK
+    # Do not leak the workaround to a failed probe or a customized prefix.
+    use_workaround = nvidia_target(devices)
+    names = DXVK + PROTON if probe("12", use_workaround) else DXVK
     changes = []
     for arch, target, source in (("x64", "system32", "x86_64"), ("x32", "syswow64", "i386")):
         directory = PREFIX / "drive_c/windows" / target
@@ -89,6 +109,8 @@ def setup():
             link = Path(tmp) / dest.name
             link.symlink_to(native)
             link.replace(dest)
+    if use_workaround and "d3d12" in names:
+        configure_nvidia_d3d12(os.environ)
     return names
 
 
@@ -129,13 +151,15 @@ def main():
         PREFIX.mkdir(mode=0o700, parents=True, exist_ok=True)
         with (PREFIX / ".sysvoid-d3d.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            active = setup()
+            devices = hardware() if MODE != "wined3d" else []
+            active = setup(devices)
     except (OSError, subprocess.SubprocessError) as error:
         print("sysVoid Wine graphics check failed:", error, file=sys.stderr)
     overrides = [manual] if manual else []
     if active:
         overrides.append(",".join(active) + "=n,b")
-        if ((PREFIX / ".sysvoid-ngx").is_file() and Path("/sys/module/nvidia").exists()
+        if ((PREFIX / ".sysvoid-ngx").is_file() and any(nv for _, nv in devices)
+                and Path("/sys/module/nvidia").exists()
                 and "nvapi" not in manual.lower() and "nvngx" not in manual.lower()):
             overrides.append("nvapi64,nvapi,nvngx,_nvngx=n")
             os.environ.setdefault("DXVK_CONFIG", "dxgi.hideNvidiaGpu = False;dxgi.enableNVAPI = True")

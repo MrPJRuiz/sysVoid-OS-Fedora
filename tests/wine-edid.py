@@ -1,6 +1,7 @@
 """Regression tests for missing Xwayland EDID on KDE."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import runpy
 import unittest
 
@@ -14,6 +15,21 @@ class MonitorTest(unittest.TestCase):
                   "DP-2 disconnected normal\n\tIdentifier: 0x22\n"
                   "HDMI-A-1 connected 1920x1080\n\tIdentifier: 0x23\n\tEDID:\n")
         self.assertEqual(list(helper["missing"](report)), [("DP-1", 33)])
+
+    def test_unplug_does_not_skip_other_outputs(self):
+        report = ("DP-1 connected normal\n  Identifier: 0x21\n"
+                  "DP-2 connected normal\n  Identifier: 0x22\n")
+        seen = []
+
+        def read(name):
+            seen.append(name)
+            if name == "DP-1":
+                raise FileNotFoundError(name)
+
+        with patch("subprocess.check_output", return_value=report), \
+                patch.dict(helper["main"].__globals__, read_edid=read):
+            helper["main"]()
+        self.assertEqual(seen, ["DP-1", "DP-2"])
 
     def test_require_unique_connector_and_valid_blocks(self):
         with TemporaryDirectory() as tmp:

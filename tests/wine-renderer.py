@@ -33,10 +33,42 @@ class RendererTest(unittest.TestCase):
 
     def test_hardware(self):
         for version, kind, expected in (("1.2", "DISCRETE_GPU", False), ("1.4", "CPU", False),
-                                        ("1.3", "INTEGRATED_GPU", True), ("1.4", "DISCRETE_GPU", True)):
+                                        ("1.3", "INTEGRATED_GPU", True), ("1.4", "DISCRETE_GPU", True),
+                                        ("1.3", "VIRTUAL_GPU", True)):
             output = f"GPU0:\n apiVersion = {version}.1\n deviceType = PHYSICAL_DEVICE_TYPE_{kind}"
             with patch("subprocess.run", return_value=CompletedProcess([], 0, output)):
-                self.assertEqual(renderer.hardware(), expected)
+                self.assertEqual(bool(renderer.hardware()), expected)
+
+    def test_vulkan_selection(self):
+        def gpu(name, vendor, driver, kind="DISCRETE_GPU"):
+            return (f"GPU0:\n apiVersion = 1.4.1\n deviceName = {name}\n"
+                    f" vendorID = {vendor}\n driverID = DRIVER_ID_{driver}\n"
+                    f" deviceType = PHYSICAL_DEVICE_TYPE_{kind}\n")
+
+        intel = gpu("Intel", "0x8086", "INTEL_OPEN_SOURCE_MESA", "INTEGRATED_GPU")
+        amd = gpu("AMD Radeon", "0x1002", "MESA_RADV")
+        nv = gpu("NVIDIA RTX", "0x10de", "NVIDIA_PROPRIETARY")
+        software = gpu("llvmpipe", "0x10005", "MESA_LLVMPIPE", "CPU")
+        for report, selector, expected in (
+                (nv + software, "", True), (nv + nv, "", True),
+                (intel, "", False), (amd, "", False),
+                (gpu("NVIDIA", "0x10de", "MESA_NVK"), "", False),
+                (nv + intel, "", False), (intel + nv, "RTX", True),
+                (nv + amd, "AMD", False), (nv + amd, "missing", False),
+                (software, "", False)):
+            with self.subTest(report=report, selector=selector), \
+                    patch("subprocess.run", return_value=CompletedProcess([], 0, report)), \
+                    patch.dict(renderer.os.environ, {"VKD3D_FILTER_DEVICE_NAME": selector}):
+                self.assertEqual(renderer.nvidia_target(renderer.hardware()), expected)
+
+    def test_failed_dx12_does_not_change_user_config(self):
+        with patch.object(renderer, "hardware", return_value=[("RTX", True)]), \
+                patch.object(Path, "is_dir", return_value=True), \
+                patch.dict(renderer.os.environ, {"VKD3D_CONFIG": "debug"}, clear=True), \
+                patch("subprocess.run", side_effect=[CompletedProcess([], 0), CompletedProcess([], 1)]) as run:
+            self.assertEqual(renderer.setup(), renderer.DXVK)
+            self.assertEqual(run.call_args.kwargs["env"]["VKD3D_CONFIG"], "debug,no_descriptor_heap")
+            self.assertEqual(renderer.os.environ["VKD3D_CONFIG"], "debug")
 
     def test_nvidia_descriptor_policy(self):
         for nvidia, opt, initial, expected in (
@@ -49,12 +81,12 @@ class RendererTest(unittest.TestCase):
                     patch.object(Path, "is_dir", return_value=nvidia), \
                     patch.dict(renderer.os.environ, dict(VKD3D_CONFIG=initial,
                                SYSVOID_WINE_DESCRIPTOR_HEAP=opt), clear=True):
-                renderer.configure_nvidia_d3d12()
-                renderer.configure_nvidia_d3d12()
+                renderer.configure_nvidia_d3d12(renderer.os.environ)
+                renderer.configure_nvidia_d3d12(renderer.os.environ)
                 self.assertEqual(renderer.os.environ["VKD3D_CONFIG"], expected)
 
     def test_dx12_probe_inherits_nvidia_workaround(self):
-        with patch.object(renderer, "hardware", return_value=True), \
+        with patch.object(renderer, "hardware", return_value=[("RTX 3090", True)]), \
                 patch.dict(renderer.os.environ, {}, clear=True), \
                 patch.object(Path, "is_dir", return_value=True), \
                 patch("subprocess.run", return_value=CompletedProcess([], 0)) as run:
@@ -77,7 +109,7 @@ class RendererTest(unittest.TestCase):
                         self.assertNotIn(key, actual)
 
     def test_failed_d3d11(self):
-        with patch.object(renderer, "hardware", return_value=True), patch.object(renderer, "probe", return_value=False):
+        with patch.object(renderer, "hardware", return_value=[("RTX 3090", True)]), patch.object(renderer, "probe", return_value=False):
             self.assertFalse(renderer.setup())
             self.assertFalse((self.system / "dxgi.dll").is_symlink())
 
@@ -86,7 +118,7 @@ class RendererTest(unittest.TestCase):
             self.assertFalse(renderer.probe("11"))
 
     def test_dxvk_only(self):
-        with patch.object(renderer, "hardware", return_value=True), patch.object(renderer, "probe", side_effect=[True, False]):
+        with patch.object(renderer, "hardware", return_value=[("RTX 3090", True)]), patch.object(renderer, "probe", side_effect=[True, False]):
             self.assertEqual(renderer.setup(), renderer.DXVK)
             self.assertTrue((self.system / "dxgi.dll").is_symlink())
             self.assertFalse((self.system / "d3d12.dll").is_symlink())
@@ -94,16 +126,28 @@ class RendererTest(unittest.TestCase):
     def test_foreign_dll(self):
         foreign = self.system / "d3d11.dll"
         foreign.write_text("custom")
-        with patch.object(renderer, "hardware", return_value=True), patch.object(renderer, "probe", return_value=True):
+        with patch.object(renderer, "hardware", return_value=[("RTX 3090", True)]), patch.object(renderer, "probe", return_value=True):
             self.assertFalse(renderer.setup())
             self.assertEqual(foreign.read_text(), "custom")
             self.assertFalse((self.system / "dxgi.dll").is_symlink())
 
+    def test_hidden_nvidia_adapter_does_not_force_nvapi(self):
+        (renderer.PREFIX / ".sysvoid-ngx").touch()
+        with patch.object(renderer, "hardware", return_value=[("AMD", False)]), \
+                patch.object(renderer, "probe", return_value=True), \
+                patch.object(Path, "is_dir", return_value=True), \
+                patch("os.geteuid", return_value=1000), patch("os.execv"), \
+                patch("sys.argv", ["wine", "test.exe"]), patch.dict("os.environ", {}, clear=True):
+            renderer.main()
+            self.assertNotIn("nvapi", renderer.os.environ["WINEDLLOVERRIDES"])
+            self.assertNotIn("VKD3D_CONFIG", renderer.os.environ)
+            self.assertNotIn("DXVK_CONFIG", renderer.os.environ)
+
     def test_gpu_removed(self):
-        with patch.object(renderer, "hardware", return_value=True), patch.object(renderer, "probe", return_value=True):
+        with patch.object(renderer, "hardware", return_value=[("RTX 3090", True)]), patch.object(renderer, "probe", return_value=True):
             for _ in range(2):
                 self.assertEqual(renderer.setup(), renderer.DXVK + renderer.PROTON)
-        with patch.object(renderer, "hardware", return_value=False), patch("os.geteuid", return_value=1000), \
+        with patch.object(renderer, "hardware", return_value=[]), patch("os.geteuid", return_value=1000), \
                 patch("sys.argv", ["wine", "test.exe"]), patch.dict("os.environ", {}, clear=True), patch("os.execv"):
             renderer.main()
             self.assertEqual(renderer.os.environ["WINEDLLOVERRIDES"],

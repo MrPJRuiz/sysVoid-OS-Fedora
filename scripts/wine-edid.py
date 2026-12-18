@@ -36,7 +36,11 @@ def main():
     report = subprocess.check_output(["/usr/bin/xrandr", "--verbose"], text=True,
                                      env=dict(os.environ, LC_ALL="C"), timeout=2)
     for name, xid in missing(report):
-        data = read_edid(name)
+        try:
+            data = read_edid(name)
+        except OSError:
+            # A hotplug can remove one connector while we inspect the others.
+            continue
         if data is None:
             continue
         x = c.CDLL("libX11.so.6")

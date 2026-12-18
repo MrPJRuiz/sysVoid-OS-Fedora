@@ -13,6 +13,14 @@ echo "NVIDIA bundle verified for kernel $(cat kernel)."
 found=false
 for dev in /sys/bus/pci/devices/*; do
     [[ -r $dev/vendor && $(<"$dev/vendor") == 0x10de && $(<"$dev/class") == 0x03* ]] || continue
+    if [[ -s $dev/driver_override && $(<"$dev/driver_override") != "(null)" ]]; then
+        echo "Leaving the NVIDIA device with its configured driver override." >&2
+        exit 1
+    fi
+    case $(readlink "$dev/driver" || :) in
+        ''|*/nvidia|*/nouveau) ;;
+        *) echo "NVIDIA display device is assigned to another driver. No changes made." >&2; exit 1 ;;
+    esac
     id=$(<"$dev/device")
     if ! grep -Fxq "$id" gpu-ids; then
         echo "Unsupported NVIDIA display device $id. Keeping Fedora graphics." >&2
@@ -23,7 +31,8 @@ for dev in /sys/bus/pci/devices/*; do
 done
 if ! $found; then
     echo "No supported NVIDIA display device found. Keeping Fedora graphics."
-    exit 0
+    [[ ${1:-} == --check ]] && exit 0
+    exit 1
 fi
 [[ ${1:-} != --check ]] || exit 0
 if grep -qw rd.live.image /proc/cmdline || [[ $EUID != 0 ]]; then
