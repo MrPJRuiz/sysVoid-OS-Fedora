@@ -1,16 +1,28 @@
 # sysVoid-OS-Fedora
 sysVoid OS starts from Fedora KDE Plasma Desktop 45. The KDE live image
-keeps Fedora's desktop layout and default graphics stack. Build 10 includes
+keeps Fedora's desktop layout and default graphics stack. Build 12 includes
 the sysVoid character pair on the final setup screen and an optional
 offline NVIDIA driver bundle for installed systems.
 
-[Download Alpha 5 (Build 10)](https://github.com/MrPJRuiz/sysVoid-OS-Fedora/releases/tag/v0.1.0-alpha.5) · [Join and verify the ISO](releases/build-10/README.md#download-and-verify) · [Features and benchmarks](https://www.sysvoid.com/sysvoid-os-features-benchmarks/)
+[Download Alpha 6 (Build 12)](https://github.com/MrPJRuiz/sysVoid-OS-Fedora/releases/tag/v0.1.0-alpha.6) · [Join and verify the ISO](releases/build-12/README.md#download-and-verify) · [Features and benchmarks](https://www.sysvoid.com/sysvoid-os-features-benchmarks/)
 
-[Release notes and test limits](releases/build-10/README.md#changes-since-alpha-4) · [Changelog](https://www.sysvoid.com/sysvoid-os-changelog/)
+[Release notes and test limits](releases/build-12/README.md#changes-since-alpha-5) · [Changelog](https://www.sysvoid.com/sysvoid-os-changelog/)
 
-## What's new in Alpha 5
+## What's new in Alpha 6
 
-Build 10 adds recovery checkpoints, Windows installers in Dolphin, temporary
+- Plasma search skips the Discover catalog by default. You can still open
+  Discover to install software or turn Software Center back on in Plasma Search.
+  Desktop animations use half the previous duration by default.
+- Wine automatically connects DLSS components on eligible RTX systems.
+  The Evercold launcher workaround keeps a stray monitor name suffix from
+  cutting off resolution and graphics options. It applies to a single eligible
+  GPU with the standard DXVK configuration.
+- Windows shortcuts use named KDE icons and avoid unnecessary rewrites.
+  The wallpaper redraws slow-moving clouds less often.
+
+### Other desktop features
+
+sysVoid includes recovery checkpoints, Windows installers in Dolphin, temporary
 performance profiles for games and controller support through Fedora packages.
 
 The live wallpaper uses a shared animation clock. It updates the slow zoom
@@ -60,7 +72,7 @@ Applications** to run an updater in the same environment, change gaming
 mode or use Wine's uninstaller. Uninstalling leaves the environment and
 its saved data intact.
 
-Starting with the Build 11 development launcher, menu entries use the
+Menu entries use the
 embedded EXE preview from KDE or the icon specified by a Windows shortcut.
 Files without usable artwork get a generic Windows executable icon.
 In Dolphin, enable previews to see embedded icons on the EXE files.
@@ -86,14 +98,14 @@ cache placement to the game.
 ### Controllers and Fedora defaults
 
 Connect a supported USB controller or pair a Bluetooth controller through
-KDE System Settings. Build 10 includes Fedora's `joystick-support` and
+KDE System Settings. Build 12 includes Fedora's `joystick-support` and
 `steam-devices` packages. The latter supplies device rules without installing
 the Steam client. Games use their existing Linux input or Wine XInput support.
 Hardware that needs additional firmware or a vendor receiver may need setup.
 
 Fedora continues to manage zram, SSD maintenance, power profiles and
 background scheduling. On machines without configured iSCSI nodes or
-sessions, Build 10 skips a redundant network dispatcher reload when the
+sessions, sysVoid skips a redundant network dispatcher reload when the
 iSCSI service is inactive. Network startup and remote mounts remain enabled.
 
 ## Desktop
@@ -154,9 +166,9 @@ profiles. See [the KDE team profiles](kiwi/teams/kde.xml) for live media
 and [the desktop definition](kiwi/components/desktops/kde.xml) for packages.
 Upstream license terms are in [COPYING](kiwi/COPYING).
 
-## Build 10 for x86_64
+## Build 12 for x86_64
 
-Build 10 includes Fedora's **Python 3.15.3** and **Wine 12.0-rc2** in the live image and on systems
+Build 12 includes Fedora's **Python 3.15.3** and **Wine 12.0-rc2** in the live image and on systems
 installed from it. Run `wine --version` or launch a trusted Windows
 program with `wine program.exe` as your normal user. Wine creates its
 per-user environment on first use. Applications may need extra components.
@@ -255,8 +267,7 @@ the installers check the SHA-256 hashes before use. Both require internet.
 - **Install PhysX for Wine** opens NVIDIA's 9.26.0703 installer in the
   current user's Wine prefix (normally `~/.wine`). Review the terms there.
   A game in a different prefix needs its own installation.
-- **DLSS in Wine** is automatic starting with the Build 11 development
-  launcher. When DXVK is active and a compatible RTX GPU is visible through
+- **DLSS in Wine** is automatic in Alpha 6. When DXVK is active and a compatible RTX GPU is visible through
   the NVIDIA driver, sysVoid connects DXVK-NVAPI and NGX to each new or
   existing Wine prefix on launch. This includes games opened from Dolphin.
   Close and reopen an already running launcher to refresh GPU detection.
@@ -266,6 +277,8 @@ the installers check the SHA-256 hashes before use. Both require internet.
   Alpha 5 still requires **Enable DLSS support in Wine** for each prefix.
 
 ### Previous releases
+
+[Alpha 5 (Build 10)](releases/build-10/README.md) · [Alpha 4 (Build 9)](releases/build-9/README.md)
 
 [Alpha 2 (Build 7)](https://github.com/MrPJRuiz/sysVoid-OS-Fedora/releases/tag/v0.1.0-alpha.2) · [Checksums](releases/build-7/parts.sha256)
 
@@ -352,7 +365,7 @@ before staging packages. Install PySide6 Essentials on the build host and run
 The [release checklist](tests/hardware-compatibility.md#required-before-each-release)
 also requires fresh installation and reboot testing.
 
-Build 10 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
+Build 12 uses the [Fedora KDE 45 live ISO](https://download.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso)
 as its package snapshot. The build script checks the input SHA-256, extracts
 the EROFS filesystem, applies the KDE branding from this repository,
 adds a Plymouth overlay to the live initramfs, and replays the original
@@ -366,7 +379,7 @@ erofs-utils 1.9.4 with SELinux and Zstandard support, GNU cpio, xorriso, setcap 
 isomd5sum. The output directory contains the ISO and its SHA-256 file.
 
 ```bash
-sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build10
+sudo bash scripts/build-live.sh Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso /var/tmp/sysvoid-build12
 ```
 
 The build resolves the NVIDIA packages against the Fedora live root.

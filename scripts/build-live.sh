@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Recreate the Build 11 live media from the pinned Fedora KDE x86_64 ISO.
+# Recreate the Build 12 live media from the pinned Fedora KDE x86_64 ISO.
 set -euo pipefail
 umask 022
 [[ $EUID == 0 ]] || { echo "Run this script as root on a Linux filesystem." >&2; exit 1; }
@@ -14,7 +14,7 @@ sha=79703d9f3b21a4f7873f2874ec129d6511cb00a08532d8f9b36daacaa96e97a5
 printf '%s  %s\n' "$sha" "$base" | sha256sum -c -
 mkdir -m 700 "$work"
 cd "$work"
-iso=sysVoid-OS-45-KDE-Live-x86_64-Build-11.iso
+iso=sysVoid-OS-45-KDE-Live-x86_64-Build-12.iso
 rpmbuild --define "_topdir $work/rpmbuild" --define "_sourcedir $repo/branding" \
     -bb "$repo/branding/sysvoid-branding.spec"
 xorriso -osirrox on -indev "$base" \
@@ -44,6 +44,10 @@ for pair in wine-launch.py:/usr/local/bin/wine wine-edid.py:/usr/libexec/sysvoid
     test -x "root${pair#*:}"
     cmp "$repo/scripts/${pair%:*}" "root${pair#*:}"
 done
+grep -Fxq 'krunner_appstreamEnabled=false' root/etc/xdg/krunnerrc
+grep -Fxq 'AnimationDurationFactor=0.5' root/etc/xdg/kdeglobals
+wallpaper=usr/share/plasma/wallpapers/org.sysvoid.live/contents/ui/main.qml
+cmp "$repo/kiwi/root/$wallpaper" "root/$wallpaper"
 systemctl --root="$work/root" is-enabled sysvoid-pci-reset.service
 test ! -e root/usr/lib/systemd/system/sysvoid-efi-reset.service
 # Install the RPM in the live root so the disk installation inherits the
@@ -69,6 +73,8 @@ test -s root/usr/share/plasma/wallpapers/org.sysvoid.live/contents/ui/ThemeSync.
 test -s root/usr/share/plasma/wallpapers/org.sysvoid.live/contents/ui/Clouds.qml
 bash "$repo/scripts/bundle-nvidia.sh" "$work/root" "$work"
 bash "$repo/scripts/desktop-install.sh" "$work/root"
+test -x root/usr/bin/sysvoid-windows
+test -d root/etc/skel/.local/share/icons/hicolor/128x128/apps
 cmp "$repo/scripts/windows.py" root/usr/bin/sysvoid-windows
 cmp "$repo/scripts/nvidia/enable-dlss.sh" root/usr/libexec/sysvoid-enable-dlss
 test -s root/usr/lib/udev/rules.d/60-steam-input.rules

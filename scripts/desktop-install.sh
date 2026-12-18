@@ -11,6 +11,9 @@ put 755 recovery.py /usr/sbin/sysvoid-recovery
 put 755 install-nvidia.sh /usr/bin/sysvoid-nvidia-install
 put 755 wine-launch.py /usr/local/bin/wine
 put 755 windows.py /usr/bin/sysvoid-windows
+# Plasma indexes existing hicolor directories at login. Make the first
+# Windows shortcut visible in search without requiring another login.
+install -d -m 0755 "$root/etc/skel/.local/share/icons/hicolor/128x128/apps"
 put 755 gaming.py /usr/bin/sysvoid-game
 put 644 desktop/sysvoidgames.slice /usr/lib/systemd/user/sysvoidgames.slice
 dispatcher=/etc/NetworkManager/dispatcher.d/04-iscsi
