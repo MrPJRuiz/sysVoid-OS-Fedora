@@ -2,12 +2,14 @@
 """Choose graphics for WineHQ launches without changing global Wine settings."""
 import filecmp
 import fcntl
+import hashlib
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
+import time
 
 WINE = "/usr/bin/wine"
 ROOT = Path("/usr/share/sysvoid/d3d")
@@ -18,14 +20,20 @@ MODE = os.getenv("SYSVOID_WINE_RENDERER", "auto")
 PREFIX = Path(os.getenv("WINEPREFIX", str(Path.home() / ".wine")))
 
 
+class Adapters(list):
+    """Keep the driver, UUID and Vulkan inventory alongside the eligible devices."""
+    report = ""
+
+
 def hardware():
     """Return eligible Vulkan adapters as (name, NVIDIA driver) pairs."""
-    devices = []
+    devices = Adapters()
     info = subprocess.run(["/usr/bin/vulkaninfo", "--summary"], timeout=8,
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                           env=dict(os.environ, LC_ALL="C"), text=True)
     if info.returncode:
         return devices
+    devices.report = info.stdout
     for gpu in re.split(r"(?m)^GPU\d+:", info.stdout)[1:]:
         version = re.search(r"apiVersion\s*=\s*(\d+)\.(\d+)", gpu)
         if (version and tuple(map(int, version.groups())) >= (1, 3)
@@ -70,6 +78,53 @@ def configure_nvidia_d3d12(env):
         env["VKD3D_CONFIG"] = ",".join(filter(None, (config, "no_descriptor_heap")))
 
 
+def probe_stamp(devices):
+    # Always enumerate Vulkan first. Never reuse results for forced tests,
+    # ambiguous adapters, or disabled/unsupported graphics.
+    if (MODE != "auto" or len(devices) != 1 or not getattr(devices, "report", "")
+            or os.getenv("SYSVOID_WINE_PROBE_CACHE") == "off"):
+        return None
+    try:
+        runtime = Path("/run/user") / str(os.getuid())
+        if not runtime.is_dir():
+            return None
+        prefix = PREFIX.resolve()
+        label = hashlib.sha256(os.fsencode(prefix)).hexdigest()
+        env = sorted((k, v) for k, v in os.environ.items() if k.startswith(
+            ("VK", "DX", "WINE", "MESA", "DRI", "__", "NVIDIA", "LD_", "SYSVOID",
+             "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_SESSION_TYPE")))
+        files = [Path(WINE), prefix, ROOT / "x64/probe.exe", Path(__file__)]
+        files.extend(ROOT / "x64" / (name + ".dll") for name in DXVK + PROTON if name != "d3d8")
+        stamps = [(s.st_dev, s.st_ino, s.st_ctime_ns) for s in map(Path.stat, files)]
+        data = repr((devices.report, env, stamps, Path("/sys/module/nvidia").is_dir()))
+        return runtime / ("sysvoid-d3d-" + label), hashlib.sha256(data.encode()).hexdigest()
+    except OSError:
+        return None
+
+
+def recent_success(stamp):
+    if stamp:
+        path, key = stamp
+        try:
+            if path.is_file() and not path.is_symlink() and path.stat().st_size < 128:
+                when, saved = path.read_text().split()
+                return saved == key and 0 <= time.monotonic() - float(when) < 120
+        except (ValueError, OSError):
+            pass
+    return False
+
+
+def remember(stamp):
+    path, key = stamp
+    try:
+        with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+            marker = Path(tmp) / "success"
+            marker.write_text(f"{time.monotonic()} {key}")
+            marker.replace(path)
+    except OSError:
+        pass
+
+
 def setup(devices=None):
     if MODE == "wined3d":
         return ()
@@ -79,11 +134,13 @@ def setup(devices=None):
         return ()
     if not (PREFIX / "system.reg").exists():
         subprocess.run([WINE, "wineboot.exe", "-i"], check=True, timeout=120)
-    if not probe("11"):
+    stamp = probe_stamp(devices)
+    cached = recent_success(stamp)
+    if not cached and not probe("11"):
         return ()
     # Do not leak the workaround to a failed probe or a customized prefix.
     use_workaround = nvidia_target(devices)
-    names = DXVK + PROTON if probe("12", use_workaround) else DXVK
+    names = DXVK + PROTON if cached or probe("12", use_workaround) else DXVK
     changes = []
     for arch, target, source in (("x64", "system32", "x86_64"), ("x32", "syswow64", "i386")):
         directory = PREFIX / "drive_c/windows" / target
@@ -109,6 +166,8 @@ def setup(devices=None):
             link = Path(tmp) / dest.name
             link.symlink_to(native)
             link.replace(dest)
+    if stamp and not cached and "d3d12" in names:
+        remember(stamp)
     if use_workaround and "d3d12" in names:
         configure_nvidia_d3d12(os.environ)
     return names

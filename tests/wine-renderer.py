@@ -31,6 +31,51 @@ class RendererTest(unittest.TestCase):
                     directory.mkdir(parents=True, exist_ok=True)
                     (directory / (name + ".dll")).write_text(name)
 
+    def test_probe_cache(self):
+        gpu = renderer.Adapters([("AMD", False)])
+        gpu.report = "adapter A"
+        marker = renderer.PREFIX / "result"
+        stamp = (marker, "good")
+        with patch.object(renderer, "probe_stamp", return_value=stamp), \
+                patch.object(renderer, "probe", return_value=True) as probe, \
+                patch("time.monotonic", return_value=100) as clock:
+            self.assertEqual(renderer.setup(gpu), renderer.DXVK + renderer.PROTON)
+            self.assertEqual(probe.call_count, 2)
+            clock.return_value = 219
+            self.assertEqual(renderer.setup(gpu), renderer.DXVK + renderer.PROTON)
+            self.assertEqual(probe.call_count, 2)
+            self.assertEqual(renderer.setup([]), ())
+            self.assertFalse(renderer.recent_success((marker, "different")))
+            clock.return_value = 220
+            probe.return_value = False
+            self.assertFalse(renderer.setup(gpu))
+            self.assertFalse(renderer.setup(gpu))
+            self.assertEqual(probe.call_count, 4)
+            marker.write_text("invalid")
+            self.assertFalse(renderer.recent_success(stamp))
+
+    def test_probe_identity(self):
+        gpu = renderer.Adapters([("Intel", False)])
+        gpu.report = "driver A"
+        (renderer.ROOT / "x64/probe.exe").touch()
+        with patch.object(renderer, "WINE", __file__), patch.object(Path, "is_dir", return_value=True), \
+                patch.dict(renderer.os.environ, {}, clear=True):
+            original = renderer.probe_stamp(gpu)
+            self.assertIsNotNone(original)
+            gpu.report = "driver B"
+            self.assertNotEqual(original, renderer.probe_stamp(gpu))
+            gpu.report = "driver A"
+            renderer.os.environ["VK_DRIVER_FILES"] = "/different"
+            self.assertNotEqual(original, renderer.probe_stamp(gpu))
+            renderer.os.environ.clear()
+            (renderer.ROOT / "x64/dxgi.dll").write_text("changed")
+            self.assertNotEqual(original, renderer.probe_stamp(gpu))
+            renderer.MODE = "probe"
+            self.assertIsNone(renderer.probe_stamp(gpu))
+            renderer.MODE = "auto"
+            gpu.append(("NVIDIA", True))
+            self.assertIsNone(renderer.probe_stamp(gpu))
+
     def test_hardware(self):
         for version, kind, expected in (("1.2", "DISCRETE_GPU", False), ("1.4", "CPU", False),
                                         ("1.3", "INTEGRATED_GPU", True), ("1.4", "DISCRETE_GPU", True),

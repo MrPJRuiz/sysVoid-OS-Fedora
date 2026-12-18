@@ -6,7 +6,7 @@ Item {
     id: sky
     clip: true
     readonly property bool night: parent?.night ?? false
-    readonly property bool moving: parent?.moving ?? false
+    readonly property real phase: parent?.phase ?? 0
     onNightChanged: cloud.requestPaint()
 
     Canvas {
@@ -17,13 +17,7 @@ Item {
             xScale: sky.width / 320
             yScale: sky.height * 0.43 / 112
         }
-        property real phase: 0
-        x: -sky.width * phase
-        NumberAnimation on phase {
-            from: 0; to: 1; duration: 155000
-            loops: Animation.Infinite
-            running: sky.moving
-        }
+        x: -sky.width * sky.phase
 
         function smooth(t) { return t * t * (3 - 2 * t) }
         function noise(x, y, n, grid) {

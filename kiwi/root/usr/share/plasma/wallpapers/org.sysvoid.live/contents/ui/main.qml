@@ -12,6 +12,25 @@ WallpaperItem {
     readonly property var current: Scene.scene(clock, weather)
     property string displayed: ""
     readonly property bool moving: visible && width > 0 && height > 0
+    // A single clock advances the visible effects. Slow camera movement needs
+    // only a few subpixel steps per second, even on a high refresh rate panel.
+    property real motionMs: 0
+    readonly property int motionInterval: current.rain ? 33 : current.snow ? 41
+        : current.clouds > 0 ? (width > 2560 ? 33 : 66) : 200
+    readonly property real zoom: 1 + 0.0175 * (1 - Math.cos(Math.floor(motionMs / 200) * Math.PI / 210))
+    Timer {
+        property real previous: 0
+        running: root.moving
+        repeat: true
+        interval: root.motionInterval
+        onRunningChanged: previous = Date.now()
+        onTriggered: {
+            const now = Date.now()
+            // Avoid large jumps after a suspend or a wall clock correction.
+            root.motionMs += Math.min(250, Math.max(0, now - previous))
+            previous = now
+        }
+    }
 
     // Only the primary desktop drives the session. Exclude wallpaper previews,
     // the lock screen and containments on inactive displays.
@@ -152,12 +171,7 @@ WallpaperItem {
                 root.displayed = modelData
                 root.accentColor = root.current.accent
             }
-            SequentialAnimation on scale {
-                running: root.moving && selected
-                loops: Animation.Infinite
-                NumberAnimation { from: 1; to: 1.035; duration: 42000; easing.type: Easing.InOutSine }
-                NumberAnimation { from: 1.035; to: 1; duration: 42000; easing.type: Easing.InOutSine }
-            }
+            scale: selected || opacity > 0 ? root.zoom : 1
         }
     }
     Rectangle {
@@ -174,7 +188,7 @@ WallpaperItem {
         opacity: root.current.clouds
         source: "Clouds.qml"
         property bool night: root.current.dark
-        property bool moving: root.moving
+        property real phase: (root.motionMs % 155000) / 155000
         Behavior on opacity { NumberAnimation { duration: 1800 } }
     }
     Repeater {
@@ -191,15 +205,9 @@ WallpaperItem {
             color: "white"
             opacity: (rain ? 0.12 : 0.28) + depth * 0.35
             readonly property real offset: Math.random()
-            property real progress: 0
+            readonly property real duration: (rain ? 700 : 8000) * (1.5 - depth * 0.75)
+            readonly property real progress: root.motionMs / duration
             y: ((progress + offset) % 1) * (root.height + height) - height
-            NumberAnimation on progress {
-                running: root.moving
-                loops: Animation.Infinite
-                from: 0
-                to: 1
-                duration: (drop.rain ? 700 : 8000) * (1.5 - drop.depth * 0.75)
-            }
         }
     }
 }

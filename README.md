@@ -14,6 +14,17 @@ VKD3D-Proton manages descriptors on NVIDIA GPUs. See the
 
 These changes apply to the development build. Alpha 4 remains the public download.
 
+The live wallpaper uses a shared animation clock. It updates the slow zoom
+five times per second and moves clouds, snow and rain more frequently.
+Weather polling, solar transitions and accent selection run independently.
+
+Wine still enumerates Vulkan devices on each automatic launch. On systems
+with one eligible adapter it can reuse successful Direct3D 11 and 12 checks
+for up to two minutes per prefix. Changes to the driver report, graphics
+environment or graphics libraries trigger fresh checks. Forced renderer
+tests always bypass the cache. Set `SYSVOID_WINE_PROBE_CACHE=off` to
+troubleshoot a game with fresh probes on each launch.
+
 ### Recovery
 
 On the standard installed Fedora layout (Btrfs `root` and `home` subvolumes on

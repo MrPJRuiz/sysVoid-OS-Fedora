@@ -78,11 +78,20 @@ for hour, code, expected in [(0, -1, "night"), (6, -1, "dawn"), (12, 61, "day"),
         if root.property("displayed") == expected:
             break
     assert root.property("displayed") == expected, expected
+    assert root.property("motionInterval") == {61: 33, 85: 41}.get(code, 200)
     colors.add(root.property("accentColor").name())
     accent, _ = QQmlExpression(engine.rootContext(), root, "current.accent").evaluate()
     assert root.property("accentColor").name() == accent
     assert root.property("pending") is None
 assert len(colors) == 5
+start = root.property("motionMs")
+QTest.qWait(450)
+assert root.property("motionMs") > start
+root.setVisible(False)
+stopped = root.property("motionMs")
+QTest.qWait(250)
+assert root.property("motionMs") == stopped
+root.setVisible(True)
 print("Passed scene, weather, offline, image loading and accent checks.")
 
 # Exercise the real timers and callbacks without contacting either public service.
